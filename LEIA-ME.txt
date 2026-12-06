@@ -1,0 +1,29 @@
+PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
+=====================================================
+
+1. COMO RODAR SEM SERVIDOR (100% LOCAL):
+   - Extraia esta pasta em qualquer local do computador.
+   - Dê duplo clique no arquivo "index.html".
+   - O sistema abrirá no navegador usando o localStorage para salvar suas alterações.
+
+2. NOVO MENU "VISUALIZAR JSON":
+   - Clique em "Visualizar JSON" na barra superior para inspecionar os dados atuais no formato db.json direto no navegador e copiar o conteúdo se desejar.
+
+3. COMO EXPORTAR / COMPARTILHAR SEUS DADOS:
+   - Clique em "Exportar db.json" no topo da página para baixar seus dados atualizados.
+   - Para carregar dados de outra pessoa, clique em "Importar db.json" e selecione o arquivo.
+
+4. COMO RODAR COM JSON-SERVER (OPCIONAL):
+   - Caso queira usar o arquivo "db.json" incluído na pasta com json-server:
+     npx json-server --watch db.json
+
+5. ACESSIBILIDADE WEB E LEITURA POR VOZ:
+   - Compatível com leitores de tela (NVDA, VoiceOver, TalkBack): rótulos em todos os campos,
+     descrição textual automática do gráfico radar, botões com contexto, foco visível e
+     anúncios dinâmicos (aria-live).
+   - Leitura por voz integrada no navegador (Web Speech API, em português):
+     * Use a barra superior de leitura para ouvir o PDI completo, pausar, retomar, parar ou
+       ajustar a velocidade da voz (0,8x a 1,75x).
+     * Ative "Ler ao focar/clicar" para ouvir qualquer elemento ao clicar ou navegar com Tab.
+     * Use os botões "Ouvir" nas seções e em cada skill/objetivo para ouvir itens específicos.
+     * Pressione Escape para interromper a leitura em andamento.

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDI - Plano de Desenvolvimento Individual</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal</a>
+
+  <!-- Região viva para anúncios de leitores de tela -->
+  <div id="status-acessibilidade" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="topbar" role="banner">
+    <h1>Meu PDI</h1>
+    <nav class="backup-actions" aria-label="Ações de dados e backup">
+      <button id="btn-visualizar" type="button" class="btn-secondary">Visualizar JSON</button>
+      <button id="btn-exportar" type="button">Exportar db.json</button>
+      <input type="file" id="input-importar" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1" />
+      <button id="btn-importar" type="button">Importar db.json</button>
+      <button id="btn-resetar" type="button" class="btn-outline">Restaurar Padrão</button>
+    </nav>
+  </header>
+
+  <section class="a11y-bar" aria-label="Controles de acessibilidade e leitura por voz">
+    <div class="a11y-bar-inner">
+      <div class="a11y-group">
+        <span class="a11y-label" id="titulo-leitor-voz">Leitura por voz:</span>
+        <button id="btn-ler-tudo" type="button" class="btn-voice" aria-describedby="titulo-leitor-voz">
+          <span aria-hidden="true">🔊</span> Ouvir PDI completo
+        </button>
+        <button id="btn-pausar-voz" type="button" class="btn-voice-secondary" disabled>Pausar</button>
+        <button id="btn-parar-voz" type="button" class="btn-voice-danger" disabled>Parar</button>
+        <button id="btn-modo-leitura" type="button" class="btn-voice-toggle" aria-pressed="false" title="Lê em voz alta o elemento ao clicar ou navegar com Tab">
+          Ler ao focar/clicar: Desativado
+        </button>
+      </div>
+      <div class="a11y-group">
+        <label for="velocidade-voz" class="a11y-label">Velocidade:</label>
+        <select id="velocidade-voz" class="a11y-select" aria-label="Velocidade da leitura por voz">
+          <option value="0.8">0,8x (Lenta)</option>
+          <option value="1" selected>1x (Normal)</option>
+          <option value="1.25">1,25x</option>
+          <option value="1.5">1,5x (Rápida)</option>
+          <option value="1.75">1,75x</option>
+        </select>
+        <span id="indicador-voz" class="voice-status" aria-live="polite">Pronto para leitura</span>
+      </div>
+    </div>
+  </section>
+
+  <main id="conteudo-principal" class="container" tabindex="-1">
+    <section class="card chart-section" aria-labelledby="titulo-radar">
+      <div class="card-header">
+        <h2 id="titulo-radar">Radar de Competências</h2>
+        <button id="btn-ouvir-radar" type="button" class="btn-listen-sm" aria-label="Ouvir descrição textual do gráfico Radar de Competências">
+          <span aria-hidden="true">🔊</span> Ouvir gráfico
+        </button>
+      </div>
+      <div class="canvas-wrapper">
+        <canvas
+          id="radar-skills"
+          role="img"
+          tabindex="0"
+          aria-label="Gráfico radar de competências"
+          aria-describedby="descricao-radar"
+        ></canvas>
+      </div>
+      <!-- Descrição sempre disponível para leitores de tela -->
+      <div id="descricao-radar" class="sr-only"></div>
+      <!-- Descrição textual expansível para leitura visual ou por voz -->
+      <details class="chart-description-details">
+        <summary>Ver descrição textual do gráfico</summary>
+        <p id="descricao-radar-visivel" class="chart-description-text"></p>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="titulo-skills">
+      <div class="card-header">
+        <h2 id="titulo-skills">Skills (Competências)</h2>
+        <button id="btn-ouvir-skills" type="button" class="btn-listen-sm" aria-label="Ouvir lista completa de competências">
+          <span aria-hidden="true">🔊</span> Ouvir seção
+        </button>
+      </div>
+      <form id="form-skill" class="form-inline" aria-label="Adicionar ou editar competência">
+        <input type="hidden" id="skill-id" />
+        <label for="skill-nome" class="sr-only">Nome da competência</label>
+        <input type="text" id="skill-nome" placeholder="Nome da skill (ex: CSS Grid)" required />
+        <label for="skill-atual" class="sr-only">Nível atual da competência, de 1 a 5</label>
+        <input type="number" id="skill-atual" min="1" max="5" placeholder="Atual (1-5)" required />
+        <label for="skill-meta" class="sr-only">Nível meta da competência, de 1 a 5</label>
+        <input type="number" id="skill-meta" min="1" max="5" placeholder="Meta (1-5)" required />
+        <button type="submit" id="btn-salvar-skill" class="btn-icon" aria-label="Adicionar competência" data-tooltip="Adicionar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </form>
+      <ul id="lista-skills" class="item-list" aria-labelledby="titulo-skills"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="titulo-objetivos">
+      <div class="card-header">
+        <h2 id="titulo-objetivos">Objetivos e Metas</h2>
+        <button id="btn-ouvir-objetivos" type="button" class="btn-listen-sm" aria-label="Ouvir lista completa de objetivos e metas">
+          <span aria-hidden="true">🔊</span> Ouvir seção
+        </button>
+      </div>
+      <form id="form-objetivo" class="form-inline" aria-label="Adicionar ou editar objetivo">
+        <input type="hidden" id="obj-id" />
+        <label for="obj-titulo" class="sr-only">Descrição do objetivo</label>
+        <input type="text" id="obj-titulo" placeholder="Descrição do objetivo" required />
+        <label for="obj-progresso" class="sr-only">Progresso do objetivo em porcentagem, de 0 a 100</label>
+        <input type="number" id="obj-progresso" min="0" max="100" placeholder="Progresso (%)" required />
+        <label for="obj-prazo" class="sr-only">Prazo do objetivo</label>
+        <input type="date" id="obj-prazo" title="Prazo do objetivo" required />
+        <button type="submit" id="btn-salvar-obj" class="btn-icon" aria-label="Adicionar objetivo" data-tooltip="Adicionar">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </form>
+      <ul id="lista-objetivos" class="item-list" aria-labelledby="titulo-objetivos"></ul>
+    </section>
+  </main>
+
+  <!-- Modal Visualizador de JSON -->
+  <div id="modal-json" class="modal-backdrop" hidden>
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" aria-describedby="modal-descricao">
+      <div class="modal-header">
+        <h2 id="modal-titulo">Visualização do db.json (Dados Atuais)</h2>
+        <div class="modal-header-actions">
+          <button id="btn-ouvir-json" type="button" class="btn-listen-sm" aria-label="Ouvir resumo dos dados do JSON">
+            <span aria-hidden="true">🔊</span> Ouvir resumo
+          </button>
+          <button id="btn-copiar-json" type="button" class="btn-secondary">Copiar JSON</button>
+          <button id="btn-fechar-modal" type="button" class="btn-danger">Fechar</button>
+        </div>
+      </div>
+      <p id="modal-descricao" class="sr-only">Exibição dos dados atuais do PDI em formato JSON. Pressione Escape para fechar.</p>
+      <pre id="json-viewer-code" class="json-code" tabindex="0" aria-label="Conteúdo do arquivo db.json"></pre>
+    </div>
+  </div>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
