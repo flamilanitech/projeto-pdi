@@ -6,8 +6,14 @@ let chartSlideInstancia = null;
 let revealInstancia = null;
 let apresentacaoAberta = false;
 let elementoFocoAnterior = null;
+let focoAntesConfirmacao = null;
+let focoFallbackConfirmacao = null;
+let acaoConfirmacaoPendente = null;
+let mensagemCancelamentoConfirmacao = 'Ação cancelada.';
 let focoAntesApresentacao = null;
 let focoAntesBarraVoz = null;
+let focoAntesModalSkill = null;
+let focoAntesModalObjetivo = null;
 
 // Estado da síntese de voz (Web Speech API)
 const suporteVoz = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
@@ -172,7 +178,7 @@ async function vincularOuDesvincularArquivoDb() {
   if (!suporteFilePicker) {
     alert(
       'Este navegador não suporta edição direta de arquivos locais.\n\n' +
-      'Para salvar automaticamente em db.json, use Chrome/Edge ou execute "node server.js" na pasta do projeto e abra http://localhost:3000.'
+      'Para salvar automaticamente em db-json/db.json, use Chrome/Edge ou execute "node assets/server.js" na pasta do projeto e abra http://localhost:3000.'
     );
     return;
   }
@@ -269,6 +275,14 @@ function escaparHtml(texto) {
     .replace(/'/g, '&#39;');
 }
 
+function formatarDataBr(dataIso) {
+  if (!dataIso || !/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return dataIso || 'não definido';
+  const [ano, mes, dia] = dataIso.split('-');
+  const data = new Date(Number(ano), Number(mes) - 1, Number(dia));
+  if (Number.isNaN(data.getTime())) return dataIso;
+  return `${dia}/${mes}/${ano}`;
+}
+
 function formatarDataPorExtenso(dataIso) {
   if (!dataIso || !/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return dataIso || 'não definido';
   const [ano, mes, dia] = dataIso.split('-').map(Number);
@@ -306,13 +320,22 @@ function gerarDescricaoObjetivo(obj) {
   return `${obj.titulo}: progresso de ${obj.progresso} por cento, com prazo em ${prazoExtenso}.`;
 }
 
+const MIN_SKILLS_RADAR = 3;
+
+function usarModoBarrasCompetencias(skills) {
+  return Array.isArray(skills) && skills.length > 0 && skills.length < MIN_SKILLS_RADAR;
+}
+
 function gerarDescricaoRadar(skills) {
   if (!skills.length) {
-    return 'Gráfico radar de competências sem habilidades cadastradas no momento.';
+    return 'Gráfico de competências sem habilidades cadastradas no momento.';
   }
   const total = skills.length;
   const rotuloTotal = total === 1 ? '1 competência cadastrada' : `${total} competências cadastradas`;
   const detalhes = skills.map(gerarDescricaoSkill).join(' ');
+  if (usarModoBarrasCompetencias(skills)) {
+    return `Gráfico de barras comparando nível atual e meta de ${rotuloTotal}. O formato radar é exibido automaticamente a partir de ${MIN_SKILLS_RADAR} competências. ${detalhes}`;
+  }
   return `Gráfico radar comparando nível atual e meta de ${rotuloTotal}. ${detalhes}`;
 }
 
@@ -350,9 +373,12 @@ function atualizarDescricaoGrafico(skills) {
 
   if (canvas) {
     const qtd = skills.length;
-    const resumoCurto = qtd === 0
-      ? 'Gráfico radar de competências vazio'
-      : `Gráfico radar de competências com ${qtd} ${qtd === 1 ? 'habilidade' : 'habilidades'}`;
+    let resumoCurto = 'Gráfico de competências vazio';
+    if (usarModoBarrasCompetencias(skills)) {
+      resumoCurto = `Gráfico de barras comparativo de competências com ${qtd} ${qtd === 1 ? 'habilidade' : 'habilidades'}`;
+    } else if (qtd >= MIN_SKILLS_RADAR) {
+      resumoCurto = `Gráfico radar de competências com ${qtd} habilidades`;
+    }
     canvas.setAttribute('aria-label', resumoCurto);
   }
   if (descSr) descSr.textContent = texto;
@@ -401,12 +427,21 @@ function definirFundoBarraVozInerte(ativo) {
   });
 }
 
+function algumModalAberto() {
+  return Boolean(
+    (modalJson && !modalJson.hidden) ||
+    (modalConfirmacao && !modalConfirmacao.hidden) ||
+    (modalSkill && !modalSkill.hidden) ||
+    (modalObjetivo && !modalObjetivo.hidden)
+  );
+}
+
 function barraVozEstaAtiva() {
   return Boolean(
     barraLeituraVoz &&
     !barraLeituraVoz.hidden &&
     !apresentacaoAberta &&
-    (!modalJson || modalJson.hidden)
+    !algumModalAberto()
   );
 }
 
@@ -545,7 +580,7 @@ function falarTexto(texto, elementoDestaque = null, abrirBarra = true) {
   const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
   if (!limpo) return;
 
-  if (abrirBarra && !apresentacaoAberta && (!modalJson || modalJson.hidden)) {
+  if (abrirBarra && !apresentacaoAberta && !algumModalAberto()) {
     abrirBarraVoz(true);
   }
 
@@ -661,7 +696,7 @@ function tratarLeituraInterativa(alvo) {
   }
 
   const elementoAlvo = alvo.closest(
-    'button, a, input, select, summary, canvas, h1, h2, li[data-descricao-voz], .chart-description-text'
+    'button, a, input, select, textarea, summary, canvas, h1, h2, li[data-descricao-voz], .chart-description-text'
   );
   if (!elementoAlvo) return;
 
@@ -825,41 +860,180 @@ const ICONES = {
   excluir: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>'
 };
 
-function definirEstadoBotaoSalvar(botaoId, modo, entidade) {
-  const btn = document.getElementById(botaoId);
-  if (!btn) return;
-  const atualizando = modo === 'atualizar';
-  const nomeCurto = atualizando ? 'Atualizar' : 'Adicionar';
-  const rotulo = `${nomeCurto} ${entidade}`;
-  btn.innerHTML = atualizando ? ICONES.atualizar : ICONES.adicionar;
-  btn.setAttribute('aria-label', rotulo);
-  btn.setAttribute('data-tooltip', nomeCurto);
+// =========================================================
+// MODAL E CRUD DE SKILLS
+// =========================================================
+
+const modalSkill = document.getElementById('modal-skill');
+const modalSkillTitulo = document.getElementById('modal-skill-titulo');
+const formSkill = document.getElementById('form-skill');
+const skillIdInput = document.getElementById('skill-id');
+const skillNomeInput = document.getElementById('skill-nome');
+const skillAtualInput = document.getElementById('skill-atual');
+const skillAtualRange = document.getElementById('skill-atual-range');
+const skillMetaInput = document.getElementById('skill-meta');
+const skillMetaRange = document.getElementById('skill-meta-range');
+const btnSalvarSkill = document.getElementById('btn-salvar-skill');
+const btnNovaSkill = document.getElementById('btn-nova-skill');
+const btnFecharModalSkill = document.getElementById('btn-fechar-modal-skill');
+const btnCancelarSkill = document.getElementById('btn-cancelar-skill');
+const skillPreviewTexto = document.getElementById('skill-preview-texto');
+const skillPreviewBadge = document.getElementById('skill-preview-badge');
+const skillPreviewMetaBar = document.getElementById('skill-preview-meta-bar');
+const skillPreviewAtualBar = document.getElementById('skill-preview-atual-bar');
+
+function limitarNumero(valor, min, max, padrao) {
+  const num = Number(valor);
+  if (!Number.isFinite(num)) return padrao;
+  return Math.max(min, Math.min(max, num));
 }
 
-// =========================================================
-// CRUD DE SKILLS
-// =========================================================
+function atualizarPreviewSkill() {
+  const atual = limitarNumero(skillAtualInput?.value, 1, 5, 1);
+  const meta = limitarNumero(skillMetaInput?.value, 1, 5, 1);
+  const diff = meta - atual;
+  const pctAtual = Math.round((atual / 5) * 100);
+  const pctMeta = Math.round((meta / 5) * 100);
 
-document.getElementById('form-skill').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const dados = obterDados();
-  const id = document.getElementById('skill-id').value;
-  const nome = document.getElementById('skill-nome').value.trim();
-  const nivelAtual = Number(document.getElementById('skill-atual').value);
-  const nivelMeta = Number(document.getElementById('skill-meta').value);
+  if (skillPreviewTexto) {
+    skillPreviewTexto.textContent = `Nível atual: ${atual}/5 | Meta: ${meta}/5`;
+  }
+  if (skillPreviewBadge) {
+    skillPreviewBadge.classList.remove('badge-success', 'badge-progress', 'badge-warning');
+    if (diff <= 0) {
+      skillPreviewBadge.classList.add('badge-success');
+      skillPreviewBadge.textContent = 'Meta atingida';
+    } else if (diff === 1) {
+      skillPreviewBadge.classList.add('badge-progress');
+      skillPreviewBadge.textContent = 'Falta 1 pt';
+    } else {
+      skillPreviewBadge.classList.add('badge-warning');
+      skillPreviewBadge.textContent = `Faltam ${diff} pts`;
+    }
+  }
+  if (skillPreviewMetaBar) skillPreviewMetaBar.style.width = `${pctMeta}%`;
+  if (skillPreviewAtualBar) skillPreviewAtualBar.style.width = `${pctAtual}%`;
+}
 
-  const editando = Boolean(id);
+function abrirModalSkill(id = null) {
+  if (!modalSkill || !formSkill) return;
+  fecharMenuDados(false);
+  fecharMenuApresentar(false);
+  focoAntesModalSkill = document.activeElement;
+
+  const editando = id !== null && id !== undefined;
   if (editando) {
-    const idx = dados.skills.findIndex(s => s.id === Number(id));
-    if (idx !== -1) dados.skills[idx] = { id: Number(id), nome, nivelAtual, nivelMeta };
+    const skill = obterDados().skills.find(s => s.id === id);
+    if (!skill) return;
+    skillIdInput.value = skill.id;
+    skillNomeInput.value = skill.nome;
+    skillAtualInput.value = skill.nivelAtual;
+    if (skillAtualRange) skillAtualRange.value = skill.nivelAtual;
+    skillMetaInput.value = skill.nivelMeta;
+    if (skillMetaRange) skillMetaRange.value = skill.nivelMeta;
+    if (modalSkillTitulo) modalSkillTitulo.textContent = 'Editar competência';
+    if (btnSalvarSkill) btnSalvarSkill.textContent = 'Salvar alterações';
   } else {
-    dados.skills.push({ id: Date.now(), nome, nivelAtual, nivelMeta });
+    formSkill.reset();
+    skillIdInput.value = '';
+    skillAtualInput.value = 3;
+    if (skillAtualRange) skillAtualRange.value = 3;
+    skillMetaInput.value = 5;
+    if (skillMetaRange) skillMetaRange.value = 5;
+    if (modalSkillTitulo) modalSkillTitulo.textContent = 'Nova competência';
+    if (btnSalvarSkill) btnSalvarSkill.textContent = 'Adicionar competência';
   }
 
-  e.target.reset();
-  document.getElementById('skill-id').value = '';
-  definirEstadoBotaoSalvar('btn-salvar-skill', 'adicionar', 'competência');
+  atualizarPreviewSkill();
+  modalSkill.hidden = false;
+  definirFundoInerte(true);
+  skillNomeInput.focus();
+  anunciarStatus(
+    editando
+      ? `Janela aberta para editar competência ${skillNomeInput.value}.`
+      : 'Janela aberta para adicionar nova competência.'
+  );
+}
+
+function fecharModalSkill(anunciarCancelamento = false, focoDestino = null) {
+  if (!modalSkill || modalSkill.hidden) return;
+  modalSkill.hidden = true;
+  formSkill.reset();
+  skillIdInput.value = '';
+  definirFundoInerte(false);
+
+  const destino =
+    (focoDestino && document.contains(focoDestino) && typeof focoDestino.focus === 'function')
+      ? focoDestino
+      : (focoAntesModalSkill && document.contains(focoAntesModalSkill) && typeof focoAntesModalSkill.focus === 'function')
+        ? focoAntesModalSkill
+        : btnNovaSkill;
+  focoAntesModalSkill = null;
+  if (destino && typeof destino.focus === 'function') {
+    destino.focus();
+  }
+  if (anunciarCancelamento) {
+    anunciarStatus('Edição de competência cancelada.');
+  }
+}
+
+skillAtualRange?.addEventListener('input', () => {
+  skillAtualInput.value = skillAtualRange.value;
+  atualizarPreviewSkill();
+});
+
+skillAtualInput?.addEventListener('input', () => {
+  if (skillAtualInput.value !== '' && skillAtualRange) {
+    skillAtualRange.value = limitarNumero(skillAtualInput.value, 1, 5, 1);
+  }
+  atualizarPreviewSkill();
+});
+
+skillMetaRange?.addEventListener('input', () => {
+  skillMetaInput.value = skillMetaRange.value;
+  atualizarPreviewSkill();
+});
+
+skillMetaInput?.addEventListener('input', () => {
+  if (skillMetaInput.value !== '' && skillMetaRange) {
+    skillMetaRange.value = limitarNumero(skillMetaInput.value, 1, 5, 1);
+  }
+  atualizarPreviewSkill();
+});
+
+btnNovaSkill?.addEventListener('click', () => abrirModalSkill());
+btnFecharModalSkill?.addEventListener('click', () => fecharModalSkill(true));
+btnCancelarSkill?.addEventListener('click', () => fecharModalSkill(true));
+modalSkill?.addEventListener('click', (e) => {
+  if (e.target === modalSkill) fecharModalSkill(true);
+});
+
+formSkill.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const dados = obterDados();
+  const id = skillIdInput.value;
+  const nome = skillNomeInput.value.trim();
+  if (!nome) {
+    skillNomeInput.focus();
+    return;
+  }
+  const nivelAtual = limitarNumero(skillAtualInput.value, 1, 5, 1);
+  const nivelMeta = limitarNumero(skillMetaInput.value, 1, 5, 1);
+
+  const editando = Boolean(id);
+  const idSalvo = editando ? Number(id) : Date.now();
+  if (editando) {
+    const idx = dados.skills.findIndex(s => s.id === idSalvo);
+    if (idx !== -1) dados.skills[idx] = { id: idSalvo, nome, nivelAtual, nivelMeta };
+  } else {
+    dados.skills.push({ id: idSalvo, nome, nivelAtual, nivelMeta });
+  }
+
   salvarDados(dados);
+  const botaoFoco = editando
+    ? document.querySelector(`[data-edit-skill="${idSalvo}"]`)
+    : btnNovaSkill;
+  fecharModalSkill(false, botaoFoco);
   anunciarStatus(
     editando
       ? `Competência ${nome} atualizada. Nível atual ${nivelAtual} de 5, meta ${nivelMeta} de 5.`
@@ -868,51 +1042,186 @@ document.getElementById('form-skill').addEventListener('submit', (e) => {
 });
 
 function editarSkill(id) {
-  const skill = obterDados().skills.find(s => s.id === id);
-  if (!skill) return;
-  document.getElementById('skill-id').value = skill.id;
-  document.getElementById('skill-nome').value = skill.nome;
-  document.getElementById('skill-atual').value = skill.nivelAtual;
-  document.getElementById('skill-meta').value = skill.nivelMeta;
-  definirEstadoBotaoSalvar('btn-salvar-skill', 'atualizar', 'competência');
-  document.getElementById('skill-nome').focus();
-  anunciarStatus(`Editando competência ${skill.nome}.`);
+  abrirModalSkill(id);
 }
 
-function removerSkill(id) {
+function excluirSkillConfirmada(id) {
   const dados = obterDados();
   const removida = dados.skills.find(s => s.id === id);
   dados.skills = dados.skills.filter(s => s.id !== id);
+  if (skillIdInput.value === String(id)) {
+    fecharModalSkill(false, btnNovaSkill);
+  }
   salvarDados(dados);
   if (removida) {
     anunciarStatus(`Competência ${removida.nome} excluída.`);
   }
 }
 
+function removerSkill(id) {
+  const skill = obterDados().skills.find(s => s.id === id);
+  if (!skill) return;
+  abrirModalConfirmacao({
+    titulo: 'Excluir competência',
+    mensagem: 'Tem certeza de que deseja remover esta competência? Esta ação não pode ser desfeita.',
+    detalhe: skill.nome,
+    textoConfirmar: 'Sim, excluir',
+    mensagemCancelamento: 'Exclusão cancelada.',
+    focoFallback: btnNovaSkill,
+    aoConfirmar: () => excluirSkillConfirmada(id)
+  });
+}
+
 // =========================================================
-// CRUD DE OBJETIVOS
+// MODAL E CRUD DE OBJETIVOS E METAS
 // =========================================================
 
-document.getElementById('form-objetivo').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const dados = obterDados();
-  const id = document.getElementById('obj-id').value;
-  const titulo = document.getElementById('obj-titulo').value.trim();
-  const progresso = Number(document.getElementById('obj-progresso').value);
-  const prazo = document.getElementById('obj-prazo').value;
+const modalObjetivo = document.getElementById('modal-objetivo');
+const modalObjetivoTitulo = document.getElementById('modal-objetivo-titulo');
+const formObjetivo = document.getElementById('form-objetivo');
+const objIdInput = document.getElementById('obj-id');
+const objTituloInput = document.getElementById('obj-titulo');
+const objProgressoInput = document.getElementById('obj-progresso');
+const objProgressoRange = document.getElementById('obj-progresso-range');
+const objPrazoInput = document.getElementById('obj-prazo');
+const btnSalvarObj = document.getElementById('btn-salvar-obj');
+const btnNovoObjetivo = document.getElementById('btn-novo-objetivo');
+const btnFecharModalObjetivo = document.getElementById('btn-fechar-modal-objetivo');
+const btnCancelarObjetivo = document.getElementById('btn-cancelar-objetivo');
+const objPreviewTexto = document.getElementById('obj-preview-texto');
+const objPreviewBadge = document.getElementById('obj-preview-badge');
+const objPreviewBar = document.getElementById('obj-preview-bar');
 
-  const editando = Boolean(id);
+function atualizarPreviewObjetivo() {
+  const progresso = limitarNumero(objProgressoInput?.value, 0, 100, 0);
+  const prazoFormatado = formatarDataBr(objPrazoInput?.value);
+
+  if (objPreviewTexto) {
+    objPreviewTexto.textContent = `Progresso: ${progresso}% | Prazo: ${prazoFormatado}`;
+  }
+  if (objPreviewBadge) {
+    objPreviewBadge.classList.remove('badge-success', 'badge-progress', 'badge-warning');
+    if (progresso >= 100) {
+      objPreviewBadge.classList.add('badge-success');
+      objPreviewBadge.textContent = 'Concluído';
+    } else if (progresso >= 30) {
+      objPreviewBadge.classList.add('badge-progress');
+      objPreviewBadge.textContent = 'Em andamento';
+    } else {
+      objPreviewBadge.classList.add('badge-warning');
+      objPreviewBadge.textContent = 'Iniciando';
+    }
+  }
+  if (objPreviewBar) objPreviewBar.style.width = `${progresso}%`;
+}
+
+function abrirModalObjetivo(id = null) {
+  if (!modalObjetivo || !formObjetivo) return;
+  fecharMenuDados(false);
+  fecharMenuApresentar(false);
+  focoAntesModalObjetivo = document.activeElement;
+
+  const editando = id !== null && id !== undefined;
   if (editando) {
-    const idx = dados.objetivos.findIndex(o => o.id === Number(id));
-    if (idx !== -1) dados.objetivos[idx] = { id: Number(id), titulo, progresso, prazo };
+    const obj = obterDados().objetivos.find(o => o.id === id);
+    if (!obj) return;
+    objIdInput.value = obj.id;
+    objTituloInput.value = obj.titulo;
+    objProgressoInput.value = obj.progresso;
+    if (objProgressoRange) objProgressoRange.value = obj.progresso;
+    objPrazoInput.value = obj.prazo;
+    if (modalObjetivoTitulo) modalObjetivoTitulo.textContent = 'Editar objetivo e meta';
+    if (btnSalvarObj) btnSalvarObj.textContent = 'Salvar alterações';
   } else {
-    dados.objetivos.push({ id: Date.now(), titulo, progresso, prazo });
+    formObjetivo.reset();
+    objIdInput.value = '';
+    objProgressoInput.value = 0;
+    if (objProgressoRange) objProgressoRange.value = 0;
+    if (modalObjetivoTitulo) modalObjetivoTitulo.textContent = 'Novo objetivo e meta';
+    if (btnSalvarObj) btnSalvarObj.textContent = 'Adicionar objetivo';
   }
 
-  e.target.reset();
-  document.getElementById('obj-id').value = '';
-  definirEstadoBotaoSalvar('btn-salvar-obj', 'adicionar', 'objetivo');
+  atualizarPreviewObjetivo();
+  modalObjetivo.hidden = false;
+  definirFundoInerte(true);
+  objTituloInput.focus();
+  anunciarStatus(
+    editando
+      ? `Janela aberta para editar objetivo ${objTituloInput.value}.`
+      : 'Janela aberta para adicionar novo objetivo ou meta.'
+  );
+}
+
+function fecharModalObjetivo(anunciarCancelamento = false, focoDestino = null) {
+  if (!modalObjetivo || modalObjetivo.hidden) return;
+  modalObjetivo.hidden = true;
+  formObjetivo.reset();
+  objIdInput.value = '';
+  definirFundoInerte(false);
+
+  const destino =
+    (focoDestino && document.contains(focoDestino) && typeof focoDestino.focus === 'function')
+      ? focoDestino
+      : (focoAntesModalObjetivo && document.contains(focoAntesModalObjetivo) && typeof focoAntesModalObjetivo.focus === 'function')
+        ? focoAntesModalObjetivo
+        : btnNovoObjetivo;
+  focoAntesModalObjetivo = null;
+  if (destino && typeof destino.focus === 'function') {
+    destino.focus();
+  }
+  if (anunciarCancelamento) {
+    anunciarStatus('Edição de objetivo cancelada.');
+  }
+}
+
+objProgressoRange?.addEventListener('input', () => {
+  objProgressoInput.value = objProgressoRange.value;
+  atualizarPreviewObjetivo();
+});
+
+objProgressoInput?.addEventListener('input', () => {
+  if (objProgressoInput.value !== '' && objProgressoRange) {
+    objProgressoRange.value = limitarNumero(objProgressoInput.value, 0, 100, 0);
+  }
+  atualizarPreviewObjetivo();
+});
+
+objPrazoInput?.addEventListener('input', atualizarPreviewObjetivo);
+objPrazoInput?.addEventListener('change', atualizarPreviewObjetivo);
+
+btnNovoObjetivo?.addEventListener('click', () => abrirModalObjetivo());
+btnFecharModalObjetivo?.addEventListener('click', () => fecharModalObjetivo(true));
+btnCancelarObjetivo?.addEventListener('click', () => fecharModalObjetivo(true));
+modalObjetivo?.addEventListener('click', (e) => {
+  if (e.target === modalObjetivo) fecharModalObjetivo(true);
+});
+
+formObjetivo.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const dados = obterDados();
+  const id = objIdInput.value;
+  const titulo = objTituloInput.value.replace(/\s+/g, ' ').trim();
+  if (!titulo) {
+    objTituloInput.focus();
+    return;
+  }
+  const progresso = limitarNumero(objProgressoInput.value, 0, 100, 0);
+  const prazo = objPrazoInput.value;
+
+  const editando = Boolean(id);
+  const idSalvo = editando ? Number(id) : Date.now();
+  if (editando) {
+    const idx = dados.objetivos.findIndex(o => o.id === idSalvo);
+    if (idx !== -1) dados.objetivos[idx] = { id: idSalvo, titulo, progresso, prazo };
+  } else {
+    dados.objetivos.push({ id: idSalvo, titulo, progresso, prazo });
+  }
+
   salvarDados(dados);
+  const botaoFoco = editando
+    ? document.querySelector(`[data-edit-obj="${idSalvo}"]`)
+    : btnNovoObjetivo;
+  fecharModalObjetivo(false, botaoFoco);
   anunciarStatus(
     editando
       ? `Objetivo ${titulo} atualizado com ${progresso} por cento de progresso.`
@@ -921,25 +1230,34 @@ document.getElementById('form-objetivo').addEventListener('submit', (e) => {
 });
 
 function editarObjetivo(id) {
-  const obj = obterDados().objetivos.find(o => o.id === id);
-  if (!obj) return;
-  document.getElementById('obj-id').value = obj.id;
-  document.getElementById('obj-titulo').value = obj.titulo;
-  document.getElementById('obj-progresso').value = obj.progresso;
-  document.getElementById('obj-prazo').value = obj.prazo;
-  definirEstadoBotaoSalvar('btn-salvar-obj', 'atualizar', 'objetivo');
-  document.getElementById('obj-titulo').focus();
-  anunciarStatus(`Editando objetivo ${obj.titulo}.`);
+  abrirModalObjetivo(id);
 }
 
-function removerObjetivo(id) {
+function excluirObjetivoConfirmado(id) {
   const dados = obterDados();
   const removido = dados.objetivos.find(o => o.id === id);
   dados.objetivos = dados.objetivos.filter(o => o.id !== id);
+  if (objIdInput.value === String(id)) {
+    fecharModalObjetivo(false, btnNovoObjetivo);
+  }
   salvarDados(dados);
   if (removido) {
     anunciarStatus(`Objetivo ${removido.titulo} excluído.`);
   }
+}
+
+function removerObjetivo(id) {
+  const obj = obterDados().objetivos.find(o => o.id === id);
+  if (!obj) return;
+  abrirModalConfirmacao({
+    titulo: 'Excluir objetivo',
+    mensagem: 'Tem certeza de que deseja remover este objetivo? Esta ação não pode ser desfeita.',
+    detalhe: obj.titulo,
+    textoConfirmar: 'Sim, excluir',
+    mensagemCancelamento: 'Exclusão cancelada.',
+    focoFallback: btnNovoObjetivo,
+    aoConfirmar: () => excluirObjetivoConfirmado(id)
+  });
 }
 
 // =========================================================
@@ -955,21 +1273,51 @@ function renderizarTudo() {
   } else {
     ulSkills.innerHTML = dados.skills.map(s => {
       const nomeSeguro = escaparHtml(s.nome);
+      const atual = Math.max(0, Math.min(5, Number(s.nivelAtual) || 0));
+      const meta = Math.max(0, Math.min(5, Number(s.nivelMeta) || 0));
+      const diff = meta - atual;
+      const pctAtual = Math.round((atual / 5) * 100);
+      const pctMeta = Math.round((meta / 5) * 100);
+      let badgeClass = 'badge-success';
+      let badgeTexto = 'Meta atingida';
+      if (diff === 1) {
+        badgeClass = 'badge-progress';
+        badgeTexto = 'Falta 1 pt';
+      } else if (diff > 1) {
+        badgeClass = 'badge-warning';
+        badgeTexto = `Faltam ${diff} pts`;
+      }
       const descVoz = escaparHtml(`Competência ${gerarDescricaoSkill(s)}`);
       return `
         <li data-descricao-voz="${descVoz}">
-          <div>
-            <strong>${nomeSeguro}</strong><br/>
-            <small>
-              Nível Atual: <span aria-hidden="true">${s.nivelAtual}/5</span><span class="sr-only">${s.nivelAtual} de 5</span>
-              | Meta: <span aria-hidden="true">${s.nivelMeta}/5</span><span class="sr-only">${s.nivelMeta} de 5</span>
+          <div class="item-info">
+            <div class="item-title-row">
+              <strong>${nomeSeguro}</strong>
+              <span class="item-status-badge ${badgeClass}">${badgeTexto}</span>
+            </div>
+            <small class="item-details">
+              Nível Atual: <span aria-hidden="true">${atual}/5</span><span class="sr-only">${atual} de 5</span>
+              | Meta: <span aria-hidden="true">${meta}/5</span><span class="sr-only">${meta} de 5</span>
             </small>
+            <div
+              class="item-progress-track"
+              role="progressbar"
+              aria-label="Evolução da competência ${nomeSeguro}"
+              aria-valuemin="0"
+              aria-valuemax="5"
+              aria-valuenow="${atual}"
+              aria-valuetext="Nível atual ${atual} de 5, meta ${meta} de 5"
+              title="Nível atual: ${atual}/5 | Meta: ${meta}/5"
+            >
+              <div class="item-progress-meta" style="width: ${pctMeta}%"></div>
+              <div class="item-progress-fill is-skill" style="width: ${pctAtual}%"></div>
+            </div>
           </div>
           <div class="item-actions">
             <button type="button" class="btn-listen-sm btn-ouvir-item btn-icon" onclick="ouvirSkill(${s.id}, this)" aria-label="Ouvir detalhes da competência ${nomeSeguro}" data-tooltip="Ouvir" ${suporteVoz ? '' : 'disabled'}>
               ${ICONES.ouvir}
             </button>
-            <button type="button" class="btn-edit btn-icon" onclick="editarSkill(${s.id})" aria-label="Editar competência ${nomeSeguro}" data-tooltip="Editar">
+            <button type="button" class="btn-edit btn-icon" data-edit-skill="${s.id}" onclick="editarSkill(${s.id})" aria-label="Editar competência ${nomeSeguro}" data-tooltip="Editar">
               ${ICONES.editar}
             </button>
             <button type="button" class="btn-danger btn-icon" onclick="removerSkill(${s.id})" aria-label="Excluir competência ${nomeSeguro}" data-tooltip="Excluir">
@@ -987,22 +1335,47 @@ function renderizarTudo() {
   } else {
     ulObj.innerHTML = dados.objetivos.map(o => {
       const tituloSeguro = escaparHtml(o.titulo);
-      const prazoSeguro = escaparHtml(o.prazo);
+      const progresso = Math.max(0, Math.min(100, Number(o.progresso) || 0));
+      const prazoSeguro = escaparHtml(formatarDataBr(o.prazo));
       const prazoExtenso = escaparHtml(formatarDataPorExtenso(o.prazo));
+      let badgeClass = 'badge-warning';
+      let badgeTexto = 'Iniciando';
+      if (progresso >= 100) {
+        badgeClass = 'badge-success';
+        badgeTexto = 'Concluído';
+      } else if (progresso >= 30) {
+        badgeClass = 'badge-progress';
+        badgeTexto = 'Em andamento';
+      }
       const descVoz = escaparHtml(`Objetivo ${gerarDescricaoObjetivo(o)}`);
       return `
         <li data-descricao-voz="${descVoz}">
-          <div>
-            <strong>${tituloSeguro}</strong><br/>
-            <small>
-              Progresso: ${o.progresso}% | Prazo: <span aria-hidden="true">${prazoSeguro}</span><span class="sr-only">${prazoExtenso}</span>
+          <div class="item-info">
+            <div class="item-title-row">
+              <strong>${tituloSeguro}</strong>
+              <span class="item-status-badge ${badgeClass}">${badgeTexto}</span>
+            </div>
+            <small class="item-details">
+              Progresso: ${progresso}% | Prazo: <span aria-hidden="true">${prazoSeguro}</span><span class="sr-only">${prazoExtenso}</span>
             </small>
+            <div
+              class="item-progress-track"
+              role="progressbar"
+              aria-label="Progresso do objetivo ${tituloSeguro}"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="${progresso}"
+              aria-valuetext="${progresso} por cento concluído"
+              title="Progresso: ${progresso}%"
+            >
+              <div class="item-progress-fill is-obj" style="width: ${progresso}%"></div>
+            </div>
           </div>
           <div class="item-actions">
             <button type="button" class="btn-listen-sm btn-ouvir-item btn-icon" onclick="ouvirObjetivo(${o.id}, this)" aria-label="Ouvir detalhes do objetivo ${tituloSeguro}" data-tooltip="Ouvir" ${suporteVoz ? '' : 'disabled'}>
               ${ICONES.ouvir}
             </button>
-            <button type="button" class="btn-edit btn-icon" onclick="editarObjetivo(${o.id})" aria-label="Editar objetivo ${tituloSeguro}" data-tooltip="Editar">
+            <button type="button" class="btn-edit btn-icon" data-edit-obj="${o.id}" onclick="editarObjetivo(${o.id})" aria-label="Editar objetivo ${tituloSeguro}" data-tooltip="Editar">
               ${ICONES.editar}
             </button>
             <button type="button" class="btn-danger btn-icon" onclick="removerObjetivo(${o.id})" aria-label="Excluir objetivo ${tituloSeguro}" data-tooltip="Excluir">
@@ -1018,35 +1391,391 @@ function renderizarTudo() {
   atualizarDescricaoGrafico(dados.skills);
 }
 
-function atualizarGrafico(skills) {
-  if (typeof Chart === 'undefined') return;
-  const ctx = document.getElementById('radar-skills').getContext('2d');
-  if (chartInstancia) chartInstancia.destroy();
+function quebrarRotuloGrafico(texto, limiteLinha = 18) {
+  const limpo = String(texto || '').trim();
+  if (limpo.length <= limiteLinha) return limpo;
 
-  chartInstancia = new Chart(ctx, {
+  const palavras = limpo.split(/\s+/);
+  const linhas = [];
+  let atual = '';
+
+  palavras.forEach(palavra => {
+    if (!atual) {
+      atual = palavra;
+    } else if ((atual + ' ' + palavra).length <= limiteLinha) {
+      atual += ' ' + palavra;
+    } else {
+      linhas.push(atual);
+      atual = palavra;
+    }
+  });
+  if (atual) linhas.push(atual);
+  return linhas.length > 1 ? linhas : limpo;
+}
+
+function criarPluginRotulosBarra(corTexto, tamanhoFonte = 12) {
+  return {
+    id: 'rotulosValoresBarra',
+    afterDatasetsDraw(chart) {
+      if (chart.config.type !== 'bar') return;
+      const { ctx } = chart;
+      ctx.save();
+      ctx.font = `600 ${tamanhoFonte}px system-ui, -apple-system, sans-serif`;
+      ctx.fillStyle = corTexto;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+
+      chart.data.datasets.forEach((dataset, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach((barra, index) => {
+          const valor = dataset.data[index];
+          if (valor === null || valor === undefined) return;
+          ctx.fillText(`${valor}/5`, barra.x + 8, barra.y);
+        });
+      });
+
+      ctx.restore();
+    }
+  };
+}
+
+function criarConfiguracaoGraficoCompetencias(skills, { tema = 'claro', animar = true, responsivo = true } = {}) {
+  const escuro = tema === 'escuro';
+  const modoBarras = usarModoBarrasCompetencias(skills);
+  const nomesCompletos = skills.map(s => String(s.nome || ''));
+  const labels = nomesCompletos.map(nome => quebrarRotuloGrafico(nome, modoBarras ? 24 : 18));
+  const dadosAtual = skills.map(s => Math.max(0, Math.min(5, Number(s.nivelAtual) || 0)));
+  const dadosMeta = skills.map(s => Math.max(0, Math.min(5, Number(s.nivelMeta) || 0)));
+
+  const corTextoPrincipal = escuro ? '#f8fafc' : '#1e293b';
+  const corTextoSecundario = escuro ? '#cbd5e1' : '#475569';
+  const corGrade = escuro ? 'rgba(148, 163, 184, 0.25)' : 'rgba(148, 163, 184, 0.32)';
+  const corBordaPonto = escuro ? '#0f172a' : '#ffffff';
+
+  const tooltipConfig = {
+    backgroundColor: escuro ? 'rgba(15, 23, 42, 0.95)' : 'rgba(15, 23, 42, 0.92)',
+    titleColor: '#f8fafc',
+    bodyColor: '#e2e8f0',
+    padding: 10,
+    cornerRadius: 8,
+    callbacks: {
+      title(items) {
+        if (!items.length) return '';
+        return nomesCompletos[items[0].dataIndex] || items[0].label;
+      },
+      label(context) {
+        const valor = modoBarras ? context.parsed.x : context.parsed.r;
+        return ` ${context.dataset.label}: ${valor}/5`;
+      }
+    }
+  };
+
+  if (modoBarras) {
+    return {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Nível Atual',
+            data: dadosAtual,
+            backgroundColor: escuro ? 'rgba(56, 189, 248, 0.88)' : 'rgba(37, 99, 235, 0.86)',
+            borderColor: escuro ? '#38bdf8' : '#1d4ed8',
+            borderWidth: 1.5,
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: escuro ? 34 : 26,
+            barPercentage: 0.78,
+            categoryPercentage: skills.length === 1 ? 0.55 : 0.66
+          },
+          {
+            label: 'Meta',
+            data: dadosMeta,
+            backgroundColor: escuro ? 'rgba(52, 211, 153, 0.82)' : 'rgba(16, 185, 129, 0.78)',
+            borderColor: escuro ? '#34d399' : '#059669',
+            borderWidth: 1.5,
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: escuro ? 34 : 26,
+            barPercentage: 0.78,
+            categoryPercentage: skills.length === 1 ? 0.55 : 0.66
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: responsivo,
+        maintainAspectRatio: false,
+        devicePixelRatio: (!responsivo && !animar) ? 2 : undefined,
+        animation: animar ? { duration: 350 } : false,
+        layout: {
+          padding: {
+            top: escuro ? 12 : 4,
+            bottom: escuro ? 18 : 6,
+            left: escuro ? 10 : 4,
+            right: escuro ? 48 : 42
+          }
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              color: corTextoPrincipal,
+              usePointStyle: true,
+              pointStyle: 'rectRounded',
+              font: { size: escuro ? 14 : 13, weight: '600' },
+              padding: 16
+            }
+          },
+          tooltip: tooltipConfig
+        },
+        scales: {
+          x: {
+            min: 0,
+            max: 5,
+            border: { display: false },
+            grid: { color: corGrade },
+            ticks: {
+              stepSize: 1,
+              color: corTextoSecundario,
+              font: { size: escuro ? 13 : 12, weight: '500' }
+            }
+          },
+          y: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: {
+              color: corTextoPrincipal,
+              padding: 8,
+              font: { size: escuro ? 14 : 13, weight: '600' }
+            }
+          }
+        }
+      },
+      plugins: [criarPluginRotulosBarra(corTextoPrincipal, escuro ? 13 : 12)]
+    };
+  }
+
+  return {
     type: 'radar',
     data: {
-      labels: skills.map(s => s.nome),
+      labels,
       datasets: [
         {
           label: 'Nível Atual',
-          data: skills.map(s => s.nivelAtual),
-          backgroundColor: 'rgba(37, 99, 235, 0.25)',
-          borderColor: '#2563eb',
-          borderWidth: 2
+          data: dadosAtual,
+          backgroundColor: escuro ? 'rgba(56, 189, 248, 0.28)' : 'rgba(37, 99, 235, 0.24)',
+          borderColor: escuro ? '#38bdf8' : '#2563eb',
+          pointBackgroundColor: escuro ? '#38bdf8' : '#2563eb',
+          pointBorderColor: corBordaPonto,
+          pointBorderWidth: escuro ? 2 : 1.5,
+          pointRadius: escuro ? 5 : 4.5,
+          pointHoverRadius: escuro ? 7 : 6.5,
+          borderWidth: escuro ? 3 : 2.5
         },
         {
           label: 'Meta',
-          data: skills.map(s => s.nivelMeta),
-          backgroundColor: 'rgba(16, 185, 129, 0.15)',
-          borderColor: '#10b981',
-          borderWidth: 2
+          data: dadosMeta,
+          backgroundColor: escuro ? 'rgba(52, 211, 153, 0.14)' : 'rgba(16, 185, 129, 0.12)',
+          borderColor: escuro ? '#34d399' : '#10b981',
+          borderDash: [6, 4],
+          pointStyle: 'rectRot',
+          pointBackgroundColor: escuro ? '#34d399' : '#10b981',
+          pointBorderColor: corBordaPonto,
+          pointBorderWidth: escuro ? 2 : 1.5,
+          pointRadius: escuro ? 6 : 5.5,
+          pointHoverRadius: escuro ? 8 : 7.5,
+          borderWidth: escuro ? 3 : 2.5
         }
       ]
     },
-    options: { scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } } }
-  });
+    options: {
+      responsive: responsivo,
+      maintainAspectRatio: false,
+      devicePixelRatio: (!responsivo && !animar) ? 2 : undefined,
+      animation: animar ? { duration: 400 } : false,
+      layout: {
+        padding: escuro
+          ? { top: 4, bottom: 12, left: 12, right: 12 }
+          : { top: 4, bottom: 8, left: 12, right: 12 }
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            color: corTextoPrincipal,
+            usePointStyle: true,
+            font: { size: escuro ? 14 : 13, weight: '600' },
+            padding: 14
+          }
+        },
+        tooltip: tooltipConfig
+      },
+      scales: {
+        r: {
+          min: 0,
+          max: 5,
+          ticks: {
+            stepSize: 1,
+            color: corTextoSecundario,
+            backdropColor: 'transparent',
+            font: { size: escuro ? 12 : 11, weight: '600' }
+          },
+          grid: { color: corGrade },
+          angleLines: { color: corGrade },
+          pointLabels: {
+            color: escuro ? '#f1f5f9' : '#1e293b',
+            padding: 8,
+            font: { size: escuro ? 14 : 12, weight: '600' }
+          }
+        }
+      }
+    }
+  };
 }
+
+function atualizarGrafico(skills) {
+  if (typeof Chart === 'undefined') return;
+  const canvas = document.getElementById('radar-skills');
+  const wrapper = document.getElementById('radar-canvas-wrapper');
+  const avisoModo = document.getElementById('aviso-modo-grafico');
+  const estadoVazio = document.getElementById('radar-empty-state');
+
+  if (chartInstancia) {
+    chartInstancia.destroy();
+    chartInstancia = null;
+  }
+
+  const semSkills = !skills.length;
+  const modoBarras = usarModoBarrasCompetencias(skills);
+
+  if (estadoVazio) estadoVazio.hidden = !semSkills;
+  if (wrapper) {
+    wrapper.hidden = semSkills;
+    wrapper.classList.toggle('is-bar-mode', modoBarras);
+    wrapper.classList.toggle('is-single-skill', skills.length === 1);
+  }
+  if (avisoModo) {
+    if (modoBarras) {
+      const falta = MIN_SKILLS_RADAR - skills.length;
+      const textoFalta = falta === 1 ? 'mais 1 competência' : `mais ${falta} competências`;
+      avisoModo.textContent = `Visualização adaptada para gráfico de barras comparativo: com menos de ${MIN_SKILLS_RADAR} skills o radar vira uma linha. Adicione ${textoFalta} para exibir o formato radar.`;
+      avisoModo.hidden = false;
+    } else {
+      avisoModo.hidden = true;
+      avisoModo.textContent = '';
+    }
+  }
+
+  if (semSkills || !canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  chartInstancia = new Chart(
+    ctx,
+    criarConfiguracaoGraficoCompetencias(skills, {
+      tema: 'claro',
+      animar: true,
+      responsivo: true
+    })
+  );
+}
+
+// =========================================================
+// MODAL DE CONFIRMAÇÃO REUTILIZÁVEL (COM FOCO ACESSÍVEL)
+// =========================================================
+
+const modalConfirmacao = document.getElementById('modal-confirmacao');
+const modalConfirmacaoTitulo = document.getElementById('modal-confirmacao-titulo');
+const modalConfirmacaoMensagem = document.getElementById('modal-confirmacao-mensagem');
+const modalConfirmacaoItem = document.getElementById('modal-confirmacao-item');
+const btnCancelarConfirmacao = document.getElementById('btn-cancelar-confirmacao');
+const btnConfirmarExclusao = document.getElementById('btn-confirmar-exclusao');
+
+function abrirModalConfirmacao({
+  titulo = 'Confirmar exclusão',
+  mensagem = 'Tem certeza de que deseja continuar?',
+  detalhe = '',
+  textoConfirmar = 'Sim, excluir',
+  mensagemCancelamento = 'Ação cancelada.',
+  focoFallback = null,
+  aoConfirmar = null
+}) {
+  if (!modalConfirmacao) {
+    if (confirm(detalhe ? `${mensagem}\n\n${detalhe}` : mensagem) && typeof aoConfirmar === 'function') {
+      aoConfirmar();
+    }
+    return;
+  }
+
+  const focoAtual = document.activeElement;
+  focoAntesConfirmacao = (focoAtual && focoAtual.closest('#menu-dados-dropdown'))
+    ? btnMenuDados
+    : focoAtual;
+  fecharMenuDados(false);
+  focoFallbackConfirmacao = focoFallback;
+  acaoConfirmacaoPendente = typeof aoConfirmar === 'function' ? aoConfirmar : null;
+  mensagemCancelamentoConfirmacao = mensagemCancelamento;
+
+  if (modalConfirmacaoTitulo) modalConfirmacaoTitulo.textContent = titulo;
+  if (modalConfirmacaoMensagem) modalConfirmacaoMensagem.textContent = mensagem;
+  if (modalConfirmacaoItem) {
+    modalConfirmacaoItem.textContent = detalhe;
+    modalConfirmacaoItem.hidden = !detalhe;
+  }
+  if (btnConfirmarExclusao) btnConfirmarExclusao.textContent = textoConfirmar;
+
+  modalConfirmacao.hidden = false;
+  definirFundoInerte(true);
+  if (btnCancelarConfirmacao) btnCancelarConfirmacao.focus();
+  anunciarStatus(`${titulo}. ${mensagem}${detalhe ? ` ${detalhe}.` : ''}`);
+}
+
+function fecharModalConfirmacao(anunciarCancelamento = false) {
+  if (!modalConfirmacao || modalConfirmacao.hidden) return;
+  modalConfirmacao.hidden = true;
+  definirFundoInerte(false);
+  acaoConfirmacaoPendente = null;
+
+  const destinoFoco = (focoAntesConfirmacao && document.contains(focoAntesConfirmacao) && typeof focoAntesConfirmacao.focus === 'function')
+    ? focoAntesConfirmacao
+    : focoFallbackConfirmacao;
+  const msgCancelamento = mensagemCancelamentoConfirmacao;
+  focoAntesConfirmacao = null;
+  focoFallbackConfirmacao = null;
+  mensagemCancelamentoConfirmacao = 'Ação cancelada.';
+
+  if (destinoFoco && typeof destinoFoco.focus === 'function') {
+    destinoFoco.focus();
+  }
+  if (anunciarCancelamento) {
+    anunciarStatus(msgCancelamento);
+  }
+}
+
+btnCancelarConfirmacao?.addEventListener('click', () => fecharModalConfirmacao(true));
+
+btnConfirmarExclusao?.addEventListener('click', () => {
+  const acao = acaoConfirmacaoPendente;
+  const fallback = focoFallbackConfirmacao;
+  if (modalConfirmacao) modalConfirmacao.hidden = true;
+  definirFundoInerte(false);
+  acaoConfirmacaoPendente = null;
+  focoAntesConfirmacao = null;
+  focoFallbackConfirmacao = null;
+  mensagemCancelamentoConfirmacao = 'Ação cancelada.';
+
+  if (typeof acao === 'function') {
+    acao();
+  }
+  if (fallback && document.contains(fallback) && typeof fallback.focus === 'function') {
+    fallback.focus();
+  }
+});
+
+modalConfirmacao?.addEventListener('click', (e) => {
+  if (e.target === modalConfirmacao) fecharModalConfirmacao(true);
+});
 
 // =========================================================
 // VISUALIZAR JSON NO NAVEGADOR (COM FOCO ACESSÍVEL)
@@ -1056,6 +1785,7 @@ const modalJson = document.getElementById('modal-json');
 const jsonViewerCode = document.getElementById('json-viewer-code');
 
 function definirFundoInerte(oculto) {
+  const manterOculto = oculto || algumModalAberto() || apresentacaoAberta;
   const regioesFundo = [
     document.querySelector('.topbar'),
     document.querySelector('.a11y-bar'),
@@ -1063,12 +1793,34 @@ function definirFundoInerte(oculto) {
   ];
   regioesFundo.forEach(el => {
     if (!el) return;
-    if (oculto) {
+    if (manterOculto) {
       el.setAttribute('aria-hidden', 'true');
     } else {
       el.removeAttribute('aria-hidden');
     }
   });
+}
+
+function aplicarFocusTrap(e, container) {
+  if (!container) return;
+  const focaveis = Array.from(
+    container.querySelectorAll('button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')
+  );
+  if (!focaveis.length) return;
+  const primeiro = focaveis[0];
+  const ultimo = focaveis[focaveis.length - 1];
+  if (!container.contains(document.activeElement)) {
+    e.preventDefault();
+    (e.shiftKey ? ultimo : primeiro).focus();
+    return;
+  }
+  if (e.shiftKey && document.activeElement === primeiro) {
+    e.preventDefault();
+    ultimo.focus();
+  } else if (!e.shiftKey && document.activeElement === ultimo) {
+    e.preventDefault();
+    primeiro.focus();
+  }
 }
 
 function abrirModalJson() {
@@ -1120,6 +1872,18 @@ document.addEventListener('keydown', (e) => {
       fecharApresentacao();
       return;
     }
+    if (modalConfirmacao && !modalConfirmacao.hidden) {
+      fecharModalConfirmacao(true);
+      return;
+    }
+    if (modalSkill && !modalSkill.hidden) {
+      fecharModalSkill(true);
+      return;
+    }
+    if (modalObjetivo && !modalObjetivo.hidden) {
+      fecharModalObjetivo(true);
+      return;
+    }
     if (!modalJson.hidden) {
       fecharModalJson();
       return;
@@ -1161,21 +1925,24 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
-  // Aprisionamento de foco (focus trap) dentro do modal quando aberto
+  // Aprisionamento de foco (focus trap) dentro dos modais quando abertos
+  if (e.key === 'Tab' && modalConfirmacao && !modalConfirmacao.hidden) {
+    aplicarFocusTrap(e, modalConfirmacao);
+    return;
+  }
+
+  if (e.key === 'Tab' && modalSkill && !modalSkill.hidden) {
+    aplicarFocusTrap(e, modalSkill);
+    return;
+  }
+
+  if (e.key === 'Tab' && modalObjetivo && !modalObjetivo.hidden) {
+    aplicarFocusTrap(e, modalObjetivo);
+    return;
+  }
+
   if (e.key === 'Tab' && !modalJson.hidden) {
-    const focaveis = Array.from(
-      modalJson.querySelectorAll('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')
-    );
-    if (!focaveis.length) return;
-    const primeiro = focaveis[0];
-    const ultimo = focaveis[focaveis.length - 1];
-    if (e.shiftKey && document.activeElement === primeiro) {
-      e.preventDefault();
-      ultimo.focus();
-    } else if (!e.shiftKey && document.activeElement === ultimo) {
-      e.preventDefault();
-      primeiro.focus();
-    }
+    aplicarFocusTrap(e, modalJson);
   }
 });
 
@@ -1239,15 +2006,28 @@ inputImportar.addEventListener('change', (e) => {
 });
 
 document.getElementById('btn-resetar').addEventListener('click', () => {
-  fecharMenuDados(false);
   const destino = modoPersistencia === 'local'
     ? 'suas edições locais'
     : 'suas edições locais e o arquivo db.json';
-  if (confirm(`Deseja apagar ${destino} e voltar aos dados originais do db.js?`)) {
-    const padrao = JSON.parse(JSON.stringify(DADOS_INICIAIS));
-    salvarDados(padrao, true);
-    anunciarStatus('Dados restaurados para o padrão inicial.');
-  }
+  abrirModalConfirmacao({
+    titulo: 'Restaurar padrão',
+    mensagem: `Deseja apagar ${destino} e voltar aos dados originais do assets/db.js? Esta ação não pode ser desfeita.`,
+    textoConfirmar: 'Sim, restaurar',
+    mensagemCancelamento: 'Restauração cancelada.',
+    focoFallback: btnMenuDados,
+    aoConfirmar: () => {
+      fecharModalSkill(false, btnMenuDados);
+      fecharModalObjetivo(false, btnMenuDados);
+      formSkill?.reset();
+      if (skillIdInput) skillIdInput.value = '';
+      formObjetivo?.reset();
+      if (objIdInput) objIdInput.value = '';
+
+      const padrao = JSON.parse(JSON.stringify(DADOS_INICIAIS));
+      salvarDados(padrao, true);
+      anunciarStatus('Dados restaurados para o padrão inicial.');
+    }
+  });
 });
 
 // =========================================================
@@ -1361,7 +2141,7 @@ function construirSlideResumo(dados, m) {
     ? `${escaparHtml(m.maiorGap.nome)} (-${m.maiorGap.gap} pt${m.maiorGap.gap > 1 ? 's' : ''})`
     : (m.totalSkills ? 'Todas as metas atingidas!' : 'Sem lacunas mapeadas');
   const destaquePrazo = m.proximoObjetivo
-    ? `${escaparHtml(m.proximoObjetivo.titulo)} (${escaparHtml(formatarDataPorExtenso(m.proximoObjetivo.prazo))})`
+    ? `${escaparHtml(m.proximoObjetivo.titulo)} (${escaparHtml(formatarDataBr(m.proximoObjetivo.prazo))})`
     : 'Nenhum prazo cadastrado';
   const destaqueAvanco = m.objetivoMaisAvancado
     ? `${escaparHtml(m.objetivoMaisAvancado.titulo)} (${m.objetivoMaisAvancado.progresso}%)`
@@ -1471,6 +2251,9 @@ function construirSlideRadar(dados, m, canvasId = 'radar-skills-slide') {
     : 'Todas as competências cadastradas atingiram ou superaram a meta.';
 
   const ariaRadar = escaparHtml(gerarDescricaoRadar(dados.skills));
+  const subtituloRadar = usarModoBarrasCompetencias(dados.skills)
+    ? `Comparativo em barras entre nível atual e meta (o formato radar é ativado a partir de ${MIN_SKILLS_RADAR} competências).`
+    : 'Comparação direta entre nível atual e meta planejada em escala de 0 a 5.';
 
   return `
     <section data-slide-key="radar">
@@ -1478,7 +2261,7 @@ function construirSlideRadar(dados, m, canvasId = 'radar-skills-slide') {
         <div class="slide-header">
           <span class="slide-eyebrow">Mapeamento Visual</span>
           <h2 class="slide-title">Radar de Competências</h2>
-          <p class="slide-subtitle">Comparação direta entre nível atual e meta planejada em escala de 0 a 5.</p>
+          <p class="slide-subtitle">${subtituloRadar}</p>
         </div>
 
         <div class="slide-radar-layout">
@@ -1600,7 +2383,7 @@ function construirCardObjetivoSlide(obj) {
     pillTexto = 'Em andamento';
   }
 
-  const prazoExtenso = formatarDataPorExtenso(obj.prazo);
+  const prazoFormatado = formatarDataBr(obj.prazo);
 
   return `
     <article class="slide-obj-card">
@@ -1610,7 +2393,7 @@ function construirCardObjetivoSlide(obj) {
       </div>
       <div class="slide-obj-progress-row">
         <span class="slide-obj-percent">${progresso}%</span>
-        <span class="slide-obj-deadline">Prazo: <strong>${escaparHtml(prazoExtenso)}</strong></span>
+        <span class="slide-obj-deadline">Prazo: <strong>${escaparHtml(prazoFormatado)}</strong></span>
       </div>
       <div class="slide-bar-track" aria-hidden="true">
         <div class="slide-bar-obj-fill" style="width: ${progresso}%"></div>
@@ -1663,71 +2446,14 @@ function construirSlideObjetivos(dados) {
 function criarInstanciaRadarEscuro(canvas, skills, animar = true) {
   if (typeof Chart === 'undefined' || !canvas || !skills.length) return null;
   const ctx = canvas.getContext('2d');
-  return new Chart(ctx, {
-    type: 'radar',
-    data: {
-      labels: skills.map(s => s.nome),
-      datasets: [
-        {
-          label: 'Nível Atual',
-          data: skills.map(s => s.nivelAtual),
-          backgroundColor: 'rgba(56, 189, 248, 0.28)',
-          borderColor: '#38bdf8',
-          pointBackgroundColor: '#38bdf8',
-          pointBorderColor: '#0f172a',
-          pointRadius: 5,
-          borderWidth: 3
-        },
-        {
-          label: 'Meta',
-          data: skills.map(s => s.nivelMeta),
-          backgroundColor: 'rgba(52, 211, 153, 0.16)',
-          borderColor: '#34d399',
-          pointBackgroundColor: '#34d399',
-          pointBorderColor: '#0f172a',
-          pointRadius: 5,
-          borderWidth: 3
-        }
-      ]
-    },
-    options: {
-      responsive: false,
-      maintainAspectRatio: false,
-      devicePixelRatio: animar ? undefined : 2,
-      animation: animar ? { duration: 400 } : false,
-      layout: {
-        padding: { top: 4, bottom: 12, left: 12, right: 12 }
-      },
-      plugins: {
-        legend: {
-          position: 'top',
-          labels: {
-            color: '#f8fafc',
-            font: { size: 14, weight: '600' },
-            padding: 12
-          }
-        }
-      },
-      scales: {
-        r: {
-          min: 0,
-          max: 5,
-          ticks: {
-            stepSize: 1,
-            color: '#cbd5e1',
-            backdropColor: 'transparent',
-            font: { size: 12 }
-          },
-          grid: { color: 'rgba(148, 163, 184, 0.25)' },
-          angleLines: { color: 'rgba(148, 163, 184, 0.25)' },
-          pointLabels: {
-            color: '#f1f5f9',
-            font: { size: 14, weight: '600' }
-          }
-        }
-      }
-    }
-  });
+  return new Chart(
+    ctx,
+    criarConfiguracaoGraficoCompetencias(skills, {
+      tema: 'escuro',
+      animar,
+      responsivo: false
+    })
+  );
 }
 
 function renderizarRadarSlide(skills) {

@@ -1,343 +1,915 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PDI - Plano de Desenvolvimento Individual</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
-</head>
-<body>
-  <a href="#conteudo-principal" class="skip-link">Pular para o conteúdo principal</a>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PDI - Plano de Desenvolvimento Individual</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css"
+    />
+    <link rel="stylesheet" href="assets/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  </head>
+  <body>
+    <a href="#conteudo-principal" class="skip-link"
+      >Pular para o conteúdo principal</a
+    >
 
-  <!-- Região viva para anúncios de leitores de tela -->
-  <div id="status-acessibilidade" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <!-- Região viva para anúncios de leitores de tela -->
+    <div
+      id="status-acessibilidade"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
 
-  <header class="topbar" role="banner">
-    <div class="topbar-brand">
-      <h1>Meu PDI</h1>
-      <span id="status-db-sync" class="db-sync-badge" aria-live="polite" title="Indica onde suas alterações estão sendo salvas">
-        Armazenamento local
-      </span>
-    </div>
-    <nav class="backup-actions" aria-label="Ações de apresentação, leitura por voz, dados e backup">
-      <div class="present-menu-wrapper">
-        <button id="btn-apresentar" type="button" class="btn-present" aria-label="Iniciar apresentação de slides do PDI">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><polygon points="10 7.5 15 10 10 12.5 10 7.5" fill="currentColor" stroke="none"/></svg>
-          <span>Apresentar</span>
-        </button>
-        <button
-          id="btn-menu-apresentar"
-          type="button"
-          class="btn-present btn-present-caret"
-          aria-haspopup="menu"
-          aria-expanded="false"
-          aria-controls="menu-apresentar-dropdown"
-          aria-label="Abrir opções do menu Apresentar"
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <h1>Meu PDI</h1>
+        <span
+          id="status-db-sync"
+          class="db-sync-badge"
+          aria-live="polite"
+          title="Indica onde suas alterações estão sendo salvas"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
-        </button>
-        <div id="menu-apresentar-dropdown" class="present-dropdown" role="menu" aria-label="Opções de apresentação" hidden>
-          <button type="button" class="present-dropdown-item" role="menuitem" data-slide-index="0">
-            <span>Iniciar do início (Resumo)</span>
-            <small>Slide 1</small>
-          </button>
-          <button type="button" class="present-dropdown-item" role="menuitem" data-slide-index="1">
-            <span>Radar de Competências</span>
-            <small>Slide 2</small>
-          </button>
-          <button type="button" class="present-dropdown-item" role="menuitem" data-slide-index="2">
-            <span>Skills (Competências)</span>
-            <small>Slide 3</small>
-          </button>
-          <button type="button" class="present-dropdown-item" role="menuitem" data-slide-index="3">
-            <span>Objetivos e Metas</span>
-            <small>Slide 4</small>
-          </button>
-          <div class="present-dropdown-divider" role="separator"></div>
-          <button type="button" class="present-dropdown-item" role="menuitem" data-slide-index="0" data-fullscreen="true">
-            <span>Apresentar em tela cheia</span>
-            <small>F</small>
-          </button>
-          <button id="btn-baixar-pdf-menu" type="button" class="present-dropdown-item" role="menuitem">
-            <span class="dropdown-item-content">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" x2="12" y1="15" y2="3"/>
-              </svg>
-              <span class="pdf-btn-label">Baixar apresentação</span>
-            </span>
-            <small>PDF</small>
-          </button>
-        </div>
+          Armazenamento local
+        </span>
       </div>
-      <button id="btn-vincular-db" type="button" class="btn-sync" title="Selecionar o arquivo db.json para salvar automaticamente ao adicionar, editar ou excluir">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
-          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
-        </svg>
-        <span id="label-vincular-db">Vincular db.json</span>
-      </button>
-
-      <button
-        id="btn-toggle-voz"
-        type="button"
-        class="btn-voice-topbar"
-        aria-expanded="false"
-        aria-controls="barra-leitura-voz"
-        title="Exibir ou ocultar os controles de leitura por voz"
+      <nav
+        class="backup-actions"
+        aria-label="Ações de apresentação, leitura por voz, dados e backup"
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
-          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
-        </svg>
-        <span>Leitura por voz</span>
-      </button>
-
-      <div class="data-menu-wrapper">
+        <div class="present-menu-wrapper">
+          <button
+            id="btn-apresentar"
+            type="button"
+            class="btn-present"
+            aria-label="Iniciar apresentação de slides do PDI"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+              <polygon
+                points="10 7.5 15 10 10 12.5 10 7.5"
+                fill="currentColor"
+                stroke="none"
+              />
+            </svg>
+            <span>Apresentar</span>
+          </button>
+          <button
+            id="btn-menu-apresentar"
+            type="button"
+            class="btn-present btn-present-caret"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="menu-apresentar-dropdown"
+            aria-label="Abrir opções do menu Apresentar"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+          <div
+            id="menu-apresentar-dropdown"
+            class="present-dropdown"
+            role="menu"
+            aria-label="Opções de apresentação"
+            hidden
+          >
+            <button
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+              data-slide-index="0"
+            >
+              <span>Iniciar do início (Resumo)</span>
+              <small>Slide 1</small>
+            </button>
+            <button
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+              data-slide-index="1"
+            >
+              <span>Radar de Competências</span>
+              <small>Slide 2</small>
+            </button>
+            <button
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+              data-slide-index="2"
+            >
+              <span>Skills (Competências)</span>
+              <small>Slide 3</small>
+            </button>
+            <button
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+              data-slide-index="3"
+            >
+              <span>Objetivos e Metas</span>
+              <small>Slide 4</small>
+            </button>
+            <div class="present-dropdown-divider" role="separator"></div>
+            <button
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+              data-slide-index="0"
+              data-fullscreen="true"
+            >
+              <span>Apresentar em tela cheia</span>
+              <small>F</small>
+            </button>
+            <button
+              id="btn-baixar-pdf-menu"
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+            >
+              <span class="dropdown-item-content">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+                <span class="pdf-btn-label">Baixar apresentação</span>
+              </span>
+              <small>PDF</small>
+            </button>
+          </div>
+        </div>
         <button
-          id="btn-menu-dados"
+          id="btn-toggle-voz"
           type="button"
-          class="btn-data-menu"
-          aria-haspopup="menu"
+          class="btn-voice-topbar"
           aria-expanded="false"
-          aria-controls="menu-dados-dropdown"
-          aria-label="Abrir menu de dados e backup"
+          aria-controls="barra-leitura-voz"
+          title="Exibir ou ocultar os controles de leitura por voz"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <ellipse cx="12" cy="5" rx="9" ry="3"/>
-            <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/>
-            <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
           </svg>
-          <span>Dados</span>
-          <svg class="menu-caret-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+          <span>Leitura por voz</span>
         </button>
 
-        <input type="file" id="input-importar" accept=".json,application/json" hidden aria-hidden="true" tabindex="-1" />
+        <button
+          id="btn-vincular-db"
+          type="button"
+          class="btn-sync"
+          title="Selecionar o arquivo db.json para salvar automaticamente ao adicionar, editar ou excluir"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+            />
+            <path
+              d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+            />
+          </svg>
+          <span id="label-vincular-db">Vincular db.json</span>
+        </button>
 
-        <div id="menu-dados-dropdown" class="topbar-dropdown topbar-dropdown-right" role="menu" aria-label="Opções de dados e backup" hidden>
-          <button id="btn-visualizar" type="button" class="topbar-dropdown-item" role="menuitem">
-            <span class="dropdown-item-content">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <polyline points="16 18 22 12 16 6"/>
-                <polyline points="8 6 2 12 8 18"/>
-              </svg>
-              <span>Visualizar JSON</span>
-            </span>
+        <div class="data-menu-wrapper">
+          <button
+            id="btn-menu-dados"
+            type="button"
+            class="btn-data-menu"
+            aria-haspopup="menu"
+            aria-expanded="false"
+            aria-controls="menu-dados-dropdown"
+            aria-label="Abrir menu de dados e backup"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <ellipse cx="12" cy="5" rx="9" ry="3" />
+              <path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5" />
+              <path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3" />
+            </svg>
+            <span>Dados</span>
+            <svg
+              class="menu-caret-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </button>
 
-          <div class="present-dropdown-divider" role="separator"></div>
+          <input
+            type="file"
+            id="input-importar"
+            accept=".json,application/json"
+            hidden
+            aria-hidden="true"
+            tabindex="-1"
+          />
 
-          <button id="btn-exportar" type="button" class="topbar-dropdown-item" role="menuitem">
-            <span class="dropdown-item-content">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="7 10 12 15 17 10"/>
-                <line x1="12" x2="12" y1="15" y2="3"/>
-              </svg>
-              <span>Exportar db.json</span>
-            </span>
+          <div
+            id="menu-dados-dropdown"
+            class="topbar-dropdown topbar-dropdown-right"
+            role="menu"
+            aria-label="Opções de dados e backup"
+            hidden
+          >
+            <button
+              id="btn-visualizar"
+              type="button"
+              class="topbar-dropdown-item"
+              role="menuitem"
+            >
+              <span class="dropdown-item-content">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <polyline points="16 18 22 12 16 6" />
+                  <polyline points="8 6 2 12 8 18" />
+                </svg>
+                <span>Visualizar JSON</span>
+              </span>
+            </button>
+
+            <div class="present-dropdown-divider" role="separator"></div>
+
+            <button
+              id="btn-exportar"
+              type="button"
+              class="topbar-dropdown-item"
+              role="menuitem"
+            >
+              <span class="dropdown-item-content">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" x2="12" y1="15" y2="3" />
+                </svg>
+                <span>Exportar db.json</span>
+              </span>
+            </button>
+
+            <button
+              id="btn-importar"
+              type="button"
+              class="topbar-dropdown-item"
+              role="menuitem"
+            >
+              <span class="dropdown-item-content">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" x2="12" y1="3" y2="15" />
+                </svg>
+                <span>Importar db.json</span>
+              </span>
+            </button>
+
+            <div class="present-dropdown-divider" role="separator"></div>
+
+            <button
+              id="btn-resetar"
+              type="button"
+              class="topbar-dropdown-item item-danger"
+              role="menuitem"
+            >
+              <span class="dropdown-item-content">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span>Restaurar Padrão</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="conteudo-principal" class="container" tabindex="-1">
+      <section class="card chart-section" aria-labelledby="titulo-radar">
+        <div class="card-header">
+          <h2 id="titulo-radar">Radar de Competências</h2>
+          <button
+            id="btn-ouvir-radar"
+            type="button"
+            class="btn-listen-sm"
+            aria-label="Ouvir descrição textual do gráfico Radar de Competências"
+          >
+            <span aria-hidden="true">🔊</span> Ouvir gráfico
           </button>
+        </div>
+        <p id="aviso-modo-grafico" class="chart-mode-notice" hidden></p>
+        <div id="radar-empty-state" class="chart-empty-state" hidden>
+          Nenhuma competência cadastrada. Adicione skills abaixo para visualizar o gráfico.
+        </div>
+        <div id="radar-canvas-wrapper" class="canvas-wrapper">
+          <canvas
+            id="radar-skills"
+            role="img"
+            tabindex="0"
+            aria-label="Gráfico radar de competências"
+            aria-describedby="descricao-radar"
+          ></canvas>
+        </div>
+        <!-- Descrição sempre disponível para leitores de tela -->
+        <div id="descricao-radar" class="sr-only"></div>
+        <!-- Descrição textual expansível para leitura visual ou por voz -->
+        <details class="chart-description-details">
+          <summary>Ver descrição textual do gráfico</summary>
+          <p id="descricao-radar-visivel" class="chart-description-text"></p>
+        </details>
+      </section>
 
-          <button id="btn-importar" type="button" class="topbar-dropdown-item" role="menuitem">
-            <span class="dropdown-item-content">
+      <section class="card" aria-labelledby="titulo-skills">
+        <div class="card-header">
+          <h2 id="titulo-skills">Skills (Competências)</h2>
+          <div class="card-header-actions">
+            <button
+              id="btn-nova-skill"
+              type="button"
+              class="btn-add-item"
+              aria-label="Adicionar nova competência"
+            >
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                <polyline points="17 8 12 3 7 8"/>
-                <line x1="12" x2="12" y1="3" y2="15"/>
+                <path d="M12 5v14M5 12h14" />
               </svg>
-              <span>Importar db.json</span>
-            </span>
+              <span>Nova skill</span>
+            </button>
+            <button
+              id="btn-ouvir-skills"
+              type="button"
+              class="btn-listen-sm"
+              aria-label="Ouvir lista completa de competências"
+            >
+              <span aria-hidden="true">🔊</span> Ouvir seção
+            </button>
+          </div>
+        </div>
+        <ul
+          id="lista-skills"
+          class="item-list"
+          aria-labelledby="titulo-skills"
+        ></ul>
+      </section>
+
+      <section class="card" aria-labelledby="titulo-objetivos">
+        <div class="card-header">
+          <h2 id="titulo-objetivos">Objetivos e Metas</h2>
+          <div class="card-header-actions">
+            <button
+              id="btn-novo-objetivo"
+              type="button"
+              class="btn-add-item"
+              aria-label="Adicionar novo objetivo ou meta"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span>Novo objetivo</span>
+            </button>
+            <button
+              id="btn-ouvir-objetivos"
+              type="button"
+              class="btn-listen-sm"
+              aria-label="Ouvir lista completa de objetivos e metas"
+            >
+              <span aria-hidden="true">🔊</span> Ouvir seção
+            </button>
+          </div>
+        </div>
+        <ul
+          id="lista-objetivos"
+          class="item-list"
+          aria-labelledby="titulo-objetivos"
+        ></ul>
+      </section>
+    </main>
+
+    <section
+      id="barra-leitura-voz"
+      class="a11y-bar"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Controles de acessibilidade e leitura por voz"
+      tabindex="-1"
+      hidden
+    >
+      <div class="a11y-bar-inner">
+        <div class="a11y-group">
+          <span class="a11y-label" id="titulo-leitor-voz"
+            >Leitura por voz:</span
+          >
+          <button
+            id="btn-ler-tudo"
+            type="button"
+            class="btn-voice"
+            aria-describedby="titulo-leitor-voz"
+          >
+            <span aria-hidden="true">🔊</span> Ouvir PDI completo
           </button>
-
-          <div class="present-dropdown-divider" role="separator"></div>
-
-          <button id="btn-resetar" type="button" class="topbar-dropdown-item item-danger" role="menuitem">
-            <span class="dropdown-item-content">
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                <path d="M3 3v5h5"/>
-              </svg>
-              <span>Restaurar Padrão</span>
-            </span>
+          <button
+            id="btn-pausar-voz"
+            type="button"
+            class="btn-voice-secondary"
+            disabled
+          >
+            Pausar
+          </button>
+          <button
+            id="btn-parar-voz"
+            type="button"
+            class="btn-voice-danger"
+            disabled
+          >
+            Parar
+          </button>
+          <button
+            id="btn-modo-leitura"
+            type="button"
+            class="btn-voice-toggle"
+            aria-pressed="false"
+            title="Lê em voz alta o elemento ao clicar ou navegar com Tab"
+          >
+            Ler ao focar/clicar: Desativado
+          </button>
+        </div>
+        <div class="a11y-group a11y-group-end">
+          <label for="velocidade-voz" class="a11y-label">Velocidade:</label>
+          <select
+            id="velocidade-voz"
+            class="a11y-select"
+            aria-label="Velocidade da leitura por voz"
+          >
+            <option value="0.8">0,8x (Lenta)</option>
+            <option value="1" selected>1x (Normal)</option>
+            <option value="1.25">1,25x</option>
+            <option value="1.5">1,5x (Rápida)</option>
+            <option value="1.75">1,75x</option>
+          </select>
+          <span id="indicador-voz" class="voice-status" aria-live="polite"
+            >Pronto para leitura</span
+          >
+          <button
+            id="btn-fechar-voz"
+            type="button"
+            class="btn-voice-close"
+            aria-label="Fechar controles de leitura por voz"
+            title="Fechar controles de leitura por voz"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+            <span>Fechar</span>
           </button>
         </div>
       </div>
-    </nav>
-  </header>
+    </section>
 
-  <main id="conteudo-principal" class="container" tabindex="-1">
-    <section class="card chart-section" aria-labelledby="titulo-radar">
-      <div class="card-header">
-        <h2 id="titulo-radar">Radar de Competências</h2>
-        <button id="btn-ouvir-radar" type="button" class="btn-listen-sm" aria-label="Ouvir descrição textual do gráfico Radar de Competências">
-          <span aria-hidden="true">🔊</span> Ouvir gráfico
-        </button>
-      </div>
-      <div class="canvas-wrapper">
-        <canvas
-          id="radar-skills"
-          role="img"
+    <!-- Modal Visualizador de JSON -->
+    <div id="modal-json" class="modal-backdrop" hidden>
+      <div
+        class="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-titulo"
+        aria-describedby="modal-descricao"
+      >
+        <div class="modal-header">
+          <h2 id="modal-titulo">Visualização do db.json (Dados Atuais)</h2>
+          <div class="modal-header-actions">
+            <button
+              id="btn-ouvir-json"
+              type="button"
+              class="btn-listen-sm"
+              aria-label="Ouvir resumo dos dados do JSON"
+            >
+              <span aria-hidden="true">🔊</span> Ouvir resumo
+            </button>
+            <button id="btn-copiar-json" type="button" class="btn-secondary">
+              Copiar JSON
+            </button>
+            <button id="btn-fechar-modal" type="button" class="btn-danger">
+              Fechar
+            </button>
+          </div>
+        </div>
+        <p id="modal-descricao" class="sr-only">
+          Exibição dos dados atuais do PDI em formato JSON. Pressione Escape
+          para fechar.
+        </p>
+        <pre
+          id="json-viewer-code"
+          class="json-code"
           tabindex="0"
-          aria-label="Gráfico radar de competências"
-          aria-describedby="descricao-radar"
-        ></canvas>
-      </div>
-      <!-- Descrição sempre disponível para leitores de tela -->
-      <div id="descricao-radar" class="sr-only"></div>
-      <!-- Descrição textual expansível para leitura visual ou por voz -->
-      <details class="chart-description-details">
-        <summary>Ver descrição textual do gráfico</summary>
-        <p id="descricao-radar-visivel" class="chart-description-text"></p>
-      </details>
-    </section>
-
-    <section class="card" aria-labelledby="titulo-skills">
-      <div class="card-header">
-        <h2 id="titulo-skills">Skills (Competências)</h2>
-        <button id="btn-ouvir-skills" type="button" class="btn-listen-sm" aria-label="Ouvir lista completa de competências">
-          <span aria-hidden="true">🔊</span> Ouvir seção
-        </button>
-      </div>
-      <form id="form-skill" class="form-inline" aria-label="Adicionar ou editar competência">
-        <input type="hidden" id="skill-id" />
-        <label for="skill-nome" class="sr-only">Nome da competência</label>
-        <input type="text" id="skill-nome" placeholder="Nome da skill (ex: CSS Grid)" required />
-        <label for="skill-atual" class="sr-only">Nível atual da competência, de 1 a 5</label>
-        <input type="number" id="skill-atual" min="1" max="5" placeholder="Atual (1-5)" required />
-        <label for="skill-meta" class="sr-only">Nível meta da competência, de 1 a 5</label>
-        <input type="number" id="skill-meta" min="1" max="5" placeholder="Meta (1-5)" required />
-        <button type="submit" id="btn-salvar-skill" class="btn-icon" aria-label="Adicionar competência" data-tooltip="Adicionar">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
-      </form>
-      <ul id="lista-skills" class="item-list" aria-labelledby="titulo-skills"></ul>
-    </section>
-
-    <section class="card" aria-labelledby="titulo-objetivos">
-      <div class="card-header">
-        <h2 id="titulo-objetivos">Objetivos e Metas</h2>
-        <button id="btn-ouvir-objetivos" type="button" class="btn-listen-sm" aria-label="Ouvir lista completa de objetivos e metas">
-          <span aria-hidden="true">🔊</span> Ouvir seção
-        </button>
-      </div>
-      <form id="form-objetivo" class="form-inline" aria-label="Adicionar ou editar objetivo">
-        <input type="hidden" id="obj-id" />
-        <label for="obj-titulo" class="sr-only">Descrição do objetivo</label>
-        <input type="text" id="obj-titulo" placeholder="Descrição do objetivo" required />
-        <label for="obj-progresso" class="sr-only">Progresso do objetivo em porcentagem, de 0 a 100</label>
-        <input type="number" id="obj-progresso" min="0" max="100" placeholder="Progresso (%)" required />
-        <label for="obj-prazo" class="sr-only">Prazo do objetivo</label>
-        <input type="date" id="obj-prazo" title="Prazo do objetivo" required />
-        <button type="submit" id="btn-salvar-obj" class="btn-icon" aria-label="Adicionar objetivo" data-tooltip="Adicionar">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
-      </form>
-      <ul id="lista-objetivos" class="item-list" aria-labelledby="titulo-objetivos"></ul>
-    </section>
-  </main>
-
-  <section id="barra-leitura-voz" class="a11y-bar" role="dialog" aria-modal="true" aria-label="Controles de acessibilidade e leitura por voz" tabindex="-1" hidden>
-    <div class="a11y-bar-inner">
-      <div class="a11y-group">
-        <span class="a11y-label" id="titulo-leitor-voz">Leitura por voz:</span>
-        <button id="btn-ler-tudo" type="button" class="btn-voice" aria-describedby="titulo-leitor-voz">
-          <span aria-hidden="true">🔊</span> Ouvir PDI completo
-        </button>
-        <button id="btn-pausar-voz" type="button" class="btn-voice-secondary" disabled>Pausar</button>
-        <button id="btn-parar-voz" type="button" class="btn-voice-danger" disabled>Parar</button>
-        <button id="btn-modo-leitura" type="button" class="btn-voice-toggle" aria-pressed="false" title="Lê em voz alta o elemento ao clicar ou navegar com Tab">
-          Ler ao focar/clicar: Desativado
-        </button>
-      </div>
-      <div class="a11y-group a11y-group-end">
-        <label for="velocidade-voz" class="a11y-label">Velocidade:</label>
-        <select id="velocidade-voz" class="a11y-select" aria-label="Velocidade da leitura por voz">
-          <option value="0.8">0,8x (Lenta)</option>
-          <option value="1" selected>1x (Normal)</option>
-          <option value="1.25">1,25x</option>
-          <option value="1.5">1,5x (Rápida)</option>
-          <option value="1.75">1,75x</option>
-        </select>
-        <span id="indicador-voz" class="voice-status" aria-live="polite">Pronto para leitura</span>
-        <button id="btn-fechar-voz" type="button" class="btn-voice-close" aria-label="Fechar controles de leitura por voz" title="Fechar controles de leitura por voz">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M18 6 6 18M6 6l12 12"/>
-          </svg>
-          <span>Fechar</span>
-        </button>
+          aria-label="Conteúdo do arquivo db.json"
+        ></pre>
       </div>
     </div>
-  </section>
 
-  <!-- Modal Visualizador de JSON -->
-  <div id="modal-json" class="modal-backdrop" hidden>
-    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-titulo" aria-describedby="modal-descricao">
-      <div class="modal-header">
-        <h2 id="modal-titulo">Visualização do db.json (Dados Atuais)</h2>
-        <div class="modal-header-actions">
-          <button id="btn-ouvir-json" type="button" class="btn-listen-sm" aria-label="Ouvir resumo dos dados do JSON">
-            <span aria-hidden="true">🔊</span> Ouvir resumo
+    <!-- Modal de Skills (Competências) -->
+    <div id="modal-skill" class="modal-backdrop" hidden>
+      <div
+        class="modal-content modal-editor"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-skill-titulo"
+        aria-describedby="modal-skill-descricao"
+      >
+        <div class="modal-header">
+          <div class="modal-editor-title-wrap">
+            <span class="modal-editor-icon is-skill" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="modal-skill-titulo">Nova competência</h2>
+              <p id="modal-skill-descricao" class="modal-subtitle">
+                Defina o nome da habilidade, o nível atual e a meta desejada.
+              </p>
+            </div>
+          </div>
+          <button
+            id="btn-fechar-modal-skill"
+            type="button"
+            class="btn-modal-close"
+            aria-label="Fechar janela de competência"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
           </button>
-          <button id="btn-copiar-json" type="button" class="btn-secondary">Copiar JSON</button>
-          <button id="btn-fechar-modal" type="button" class="btn-danger">Fechar</button>
+        </div>
+
+        <form id="form-skill" class="modal-form">
+          <input type="hidden" id="skill-id" />
+
+          <div class="modal-field">
+            <label for="skill-nome">Nome da competência</label>
+            <input
+              type="text"
+              id="skill-nome"
+              placeholder="Ex: JavaScript / TypeScript, Arquitetura Front-end, CSS Grid..."
+              required
+            />
+          </div>
+
+          <div class="modal-form-row">
+            <div class="modal-field">
+              <label for="skill-atual">
+                Nível atual <span class="field-hint">(1 a 5)</span>
+              </label>
+              <div class="modal-range-group">
+                <input
+                  type="range"
+                  id="skill-atual-range"
+                  min="1"
+                  max="5"
+                  step="1"
+                  value="3"
+                  aria-label="Selecionar nível atual da competência de 1 a 5"
+                />
+                <input
+                  type="number"
+                  id="skill-atual"
+                  min="1"
+                  max="5"
+                  value="3"
+                  placeholder="1-5"
+                  required
+                />
+              </div>
+              <small class="field-scale-note">1 = Iniciante · 5 = Especialista</small>
+            </div>
+
+            <div class="modal-field">
+              <label for="skill-meta">
+                Nível meta <span class="field-hint">(1 a 5)</span>
+              </label>
+              <div class="modal-range-group">
+                <input
+                  type="range"
+                  id="skill-meta-range"
+                  min="1"
+                  max="5"
+                  step="1"
+                  value="5"
+                  aria-label="Selecionar nível meta da competência de 1 a 5"
+                />
+                <input
+                  type="number"
+                  id="skill-meta"
+                  min="1"
+                  max="5"
+                  value="5"
+                  placeholder="1-5"
+                  required
+                />
+              </div>
+              <small class="field-scale-note">Nível alvo no seu plano</small>
+            </div>
+          </div>
+
+          <div class="modal-preview-box" aria-live="polite">
+            <div class="modal-preview-header">
+              <span id="skill-preview-texto">Nível atual: 3/5 | Meta: 5/5</span>
+              <span id="skill-preview-badge" class="item-status-badge badge-warning">Faltam 2 pts</span>
+            </div>
+            <div class="item-progress-track" aria-hidden="true">
+              <div id="skill-preview-meta-bar" class="item-progress-meta" style="width: 100%"></div>
+              <div id="skill-preview-atual-bar" class="item-progress-fill is-skill" style="width: 60%"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              id="btn-cancelar-skill"
+              type="button"
+              class="btn-cancel"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              id="btn-salvar-skill"
+              class="btn-save-modal"
+            >
+              Adicionar competência
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal de Objetivos e Metas -->
+    <div id="modal-objetivo" class="modal-backdrop" hidden>
+      <div
+        class="modal-content modal-editor modal-editor-wide"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-objetivo-titulo"
+        aria-describedby="modal-objetivo-descricao"
+      >
+        <div class="modal-header">
+          <div class="modal-editor-title-wrap">
+            <span class="modal-editor-icon is-obj" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="12" r="6" />
+                <circle cx="12" cy="12" r="2" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="modal-objetivo-titulo">Novo objetivo e meta</h2>
+              <p id="modal-objetivo-descricao" class="modal-subtitle">
+                Descreva o objetivo com clareza, acompanhe o progresso e defina o prazo.
+              </p>
+            </div>
+          </div>
+          <button
+            id="btn-fechar-modal-objetivo"
+            type="button"
+            class="btn-modal-close"
+            aria-label="Fechar janela de objetivo e meta"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-objetivo" class="modal-form">
+          <input type="hidden" id="obj-id" />
+
+          <div class="modal-field">
+            <label for="obj-titulo">Descrição do objetivo / meta</label>
+            <textarea
+              id="obj-titulo"
+              rows="4"
+              placeholder="Ex: Concluir certificação em acessibilidade web e aplicar auditoria WCAG nos projetos do time..."
+              required
+            ></textarea>
+          </div>
+
+          <div class="modal-form-row">
+            <div class="modal-field">
+              <label for="obj-progresso">
+                Progresso <span class="field-hint">(0% a 100%)</span>
+              </label>
+              <div class="modal-range-group">
+                <input
+                  type="range"
+                  id="obj-progresso-range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value="0"
+                  aria-label="Selecionar progresso do objetivo de 0 a 100 por cento"
+                />
+                <input
+                  type="number"
+                  id="obj-progresso"
+                  min="0"
+                  max="100"
+                  value="0"
+                  placeholder="0-100"
+                  required
+                />
+              </div>
+              <small class="field-scale-note">Use o controle deslizante ou digite o valor exato</small>
+            </div>
+
+            <div class="modal-field">
+              <label for="obj-prazo">Prazo</label>
+              <input
+                type="date"
+                id="obj-prazo"
+                title="Prazo do objetivo"
+                required
+              />
+              <small class="field-scale-note">Data prevista para conclusão</small>
+            </div>
+          </div>
+
+          <div class="modal-preview-box" aria-live="polite">
+            <div class="modal-preview-header">
+              <span id="obj-preview-texto">Progresso: 0% | Prazo: não definido</span>
+              <span id="obj-preview-badge" class="item-status-badge badge-warning">Iniciando</span>
+            </div>
+            <div class="item-progress-track" aria-hidden="true">
+              <div id="obj-preview-bar" class="item-progress-fill is-obj" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              id="btn-cancelar-objetivo"
+              type="button"
+              class="btn-cancel"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              id="btn-salvar-obj"
+              class="btn-save-modal"
+            >
+              Adicionar objetivo
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="modal-confirmacao" class="modal-backdrop" hidden>
+      <div
+        class="modal-content modal-confirm"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modal-confirmacao-titulo"
+        aria-describedby="modal-confirmacao-corpo"
+      >
+        <div class="modal-header">
+          <div class="modal-confirm-title-wrap">
+            <span class="modal-confirm-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path
+                  d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </span>
+            <h2 id="modal-confirmacao-titulo">Confirmar exclusão</h2>
+          </div>
+        </div>
+        <div id="modal-confirmacao-corpo" class="modal-confirm-body">
+          <p id="modal-confirmacao-mensagem"></p>
+          <p id="modal-confirmacao-item" class="modal-confirm-item" hidden></p>
+        </div>
+        <div class="modal-footer">
+          <button
+            id="btn-cancelar-confirmacao"
+            type="button"
+            class="btn-cancel"
+          >
+            Cancelar
+          </button>
+          <button id="btn-confirmar-exclusao" type="button" class="btn-danger">
+            Sim, excluir
+          </button>
         </div>
       </div>
-      <p id="modal-descricao" class="sr-only">Exibição dos dados atuais do PDI em formato JSON. Pressione Escape para fechar.</p>
-      <pre id="json-viewer-code" class="json-code" tabindex="0" aria-label="Conteúdo do arquivo db.json"></pre>
-    </div>
-  </div>
-
-  <!-- Overlay de Apresentação (Reveal.js) -->
-  <div id="presentation-overlay" class="presentation-overlay" role="dialog" aria-modal="true" aria-label="Apresentação de slides do PDI" hidden>
-    <div class="presentation-topbar">
-      <div class="presentation-brand">
-        <span class="presentation-badge">Apresentação PDI</span>
-        <nav class="presentation-nav" aria-label="Navegação rápida de slides">
-          <button type="button" class="presentation-nav-btn" data-go-slide="0">Resumo</button>
-          <button type="button" class="presentation-nav-btn" data-go-slide="1">Radar</button>
-          <button type="button" class="presentation-nav-btn" data-go-slide="2">Skills</button>
-          <button type="button" class="presentation-nav-btn" data-go-slide="3">Objetivos</button>
-        </nav>
-      </div>
-      <div class="presentation-actions">
-        <button id="btn-ouvir-slide" type="button" class="presentation-action-btn" aria-label="Ouvir conteúdo do slide atual">
-          <span aria-hidden="true">🔊</span> Ouvir slide
-        </button>
-        <button id="btn-baixar-pdf-slide" type="button" class="presentation-action-btn presentation-pdf-btn" aria-label="Baixar apresentação de slides em PDF" title="Baixar todos os slides em arquivo PDF">
-          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-            <polyline points="7 10 12 15 17 10"/>
-            <line x1="12" x2="12" y1="15" y2="3"/>
-          </svg>
-          <span class="pdf-btn-label">Baixar PDF</span>
-        </button>
-        <button id="btn-visao-geral-slides" type="button" class="presentation-action-btn" title="Visão geral dos slides (tecla O)">
-          Visão geral
-        </button>
-        <button id="btn-tela-cheia" type="button" class="presentation-action-btn" title="Alternar tela cheia (tecla F)">
-          Tela cheia
-        </button>
-        <button id="btn-sair-apresentacao" type="button" class="btn-danger presentation-close-btn">
-          Sair (Esc)
-        </button>
-      </div>
     </div>
 
-    <div class="presentation-stage">
-      <div id="pdi-reveal" class="reveal">
-        <div id="pdi-slides" class="slides"></div>
+    <!-- Overlay de Apresentação (Reveal.js) -->
+    <div
+      id="presentation-overlay"
+      class="presentation-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Apresentação de slides do PDI"
+      hidden
+    >
+      <div class="presentation-topbar">
+        <div class="presentation-brand">
+          <span class="presentation-badge">Apresentação PDI</span>
+          <nav class="presentation-nav" aria-label="Navegação rápida de slides">
+            <button
+              type="button"
+              class="presentation-nav-btn"
+              data-go-slide="0"
+            >
+              Resumo
+            </button>
+            <button
+              type="button"
+              class="presentation-nav-btn"
+              data-go-slide="1"
+            >
+              Radar
+            </button>
+            <button
+              type="button"
+              class="presentation-nav-btn"
+              data-go-slide="2"
+            >
+              Skills
+            </button>
+            <button
+              type="button"
+              class="presentation-nav-btn"
+              data-go-slide="3"
+            >
+              Objetivos
+            </button>
+          </nav>
+        </div>
+        <div class="presentation-actions">
+          <button
+            id="btn-ouvir-slide"
+            type="button"
+            class="presentation-action-btn"
+            aria-label="Ouvir conteúdo do slide atual"
+          >
+            <span aria-hidden="true">🔊</span> Ouvir slide
+          </button>
+          <button
+            id="btn-baixar-pdf-slide"
+            type="button"
+            class="presentation-action-btn presentation-pdf-btn"
+            aria-label="Baixar apresentação de slides em PDF"
+            title="Baixar todos os slides em arquivo PDF"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            <span class="pdf-btn-label">Baixar PDF</span>
+          </button>
+          <button
+            id="btn-visao-geral-slides"
+            type="button"
+            class="presentation-action-btn"
+            title="Visão geral dos slides (tecla O)"
+          >
+            Visão geral
+          </button>
+          <button
+            id="btn-tela-cheia"
+            type="button"
+            class="presentation-action-btn"
+            title="Alternar tela cheia (tecla F)"
+          >
+            Tela cheia
+          </button>
+          <button
+            id="btn-sair-apresentacao"
+            type="button"
+            class="btn-danger presentation-close-btn"
+          >
+            Sair (Esc)
+          </button>
+        </div>
+      </div>
+
+      <div class="presentation-stage">
+        <div id="pdi-reveal" class="reveal">
+          <div id="pdi-slides" class="slides"></div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <script src="db.js"></script>
-  <script src="app.js"></script>
-</body>
+    <script src="assets/db.js"></script>
+    <script src="assets/app.js"></script>
+  </body>
 </html>

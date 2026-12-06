@@ -3,8 +3,9 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = Number(process.env.PORT) || 3000;
-const ROOT_DIR = __dirname;
-const DB_FILE = path.join(ROOT_DIR, 'db.json');
+const ROOT_DIR = path.resolve(__dirname, '..');
+const DB_DIR = path.join(ROOT_DIR, 'db-json');
+const DB_FILE = path.join(DB_DIR, 'db.json');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -19,6 +20,7 @@ const MIME_TYPES = {
 
 function lerDbJson() {
   if (!fs.existsSync(DB_FILE)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
     const vazio = { skills: [], objetivos: [] };
     fs.writeFileSync(DB_FILE, JSON.stringify(vazio, null, 2) + '\n', 'utf8');
     return vazio;
@@ -40,6 +42,7 @@ function salvarDbJson(dados) {
     objetivos: dados.objetivos
   };
   const jsonFormatado = JSON.stringify(normalizado, null, 2) + '\n';
+  fs.mkdirSync(DB_DIR, { recursive: true });
   const tempFile = `${DB_FILE}.tmp`;
   fs.writeFileSync(tempFile, jsonFormatado, 'utf8');
   fs.renameSync(tempFile, DB_FILE);
@@ -87,7 +90,7 @@ function servirArquivoEstatico(reqPath, res) {
   const caminhoRelativo = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '');
   const caminhoSeguro = path.resolve(ROOT_DIR, caminhoRelativo);
 
-  if (!caminhoSeguro.startsWith(ROOT_DIR)) {
+  if (caminhoSeguro !== ROOT_DIR && !caminhoSeguro.startsWith(ROOT_DIR + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Acesso negado.');
     return;
