@@ -6,15 +6,33 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
    - Dê duplo clique no arquivo "index.html".
    - O sistema abrirá no navegador usando o localStorage para salvar suas alterações.
 
-2. NOVO MENU "VISUALIZAR JSON":
-   - Clique em "Visualizar JSON" na barra superior para inspecionar os dados atuais no formato db.json direto no navegador e copiar o conteúdo se desejar.
+2. MENU "DADOS" E BOTÃO "VINCULAR DB.JSON" (BARRA SUPERIOR):
+   - Use o botão direto "Vincular db.json" na barra superior para ativar gravação automática no arquivo.
+   - Clique em "Dados" na barra superior para acessar as demais opções com ícones:
+     * Visualizar JSON (inspecionar e copiar os dados atuais no navegador)
+     * Exportar db.json (baixar seus dados atualizados)
+     * Importar db.json (carregar dados de outro arquivo JSON)
+     * Restaurar Padrão (voltar aos dados iniciais do db.js)
 
 3. COMO EXPORTAR / COMPARTILHAR SEUS DADOS:
-   - Clique em "Exportar db.json" no topo da página para baixar seus dados atualizados.
-   - Para carregar dados de outra pessoa, clique em "Importar db.json" e selecione o arquivo.
+   - Abra o menu "Dados" e clique em "Exportar db.json" para baixar seus dados atualizados.
+   - Para carregar dados de outra pessoa, abra "Dados" > "Importar db.json" e selecione o arquivo.
 
-4. COMO RODAR COM JSON-SERVER (OPCIONAL):
-   - Caso queira usar o arquivo "db.json" incluído na pasta com json-server:
+4. COMO SALVAR AUTOMATICAMENTE NO ARQUIVO "db.json":
+   Existem duas formas de manipular o arquivo "db.json" diretamente ao adicionar, editar ou excluir skills e objetivos:
+
+   - OPÇÃO A — Pelo navegador sem servidor (Chrome/Edge):
+     1. Abra "index.html" normalmente.
+     2. Clique em "Vincular db.json" na barra superior e selecione o arquivo "db.json" desta pasta.
+     3. Permita leitura/gravação. A partir daí, todas as adições, edições e exclusões gravam direto no "db.json".
+
+   - OPÇÃO B — Com servidor local Node.js integrado (sem precisar instalar pacotes):
+     1. No terminal, dentro desta pasta, execute:
+        node server.js
+     2. Abra no navegador: http://localhost:3000
+     3. O indicador no topo exibirá "db.json: Sincronizado (servidor)" e toda alteração salvará automaticamente no "db.json".
+
+   - Caso prefira usar json-server:
      npx json-server --watch db.json
 
 5. ACESSIBILIDADE WEB E LEITURA POR VOZ:
@@ -27,3 +45,19 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
      * Ative "Ler ao focar/clicar" para ouvir qualquer elemento ao clicar ou navegar com Tab.
      * Use os botões "Ouvir" nas seções e em cada skill/objetivo para ouvir itens específicos.
      * Pressione Escape para interromper a leitura em andamento.
+
+6. MODO APRESENTAÇÃO DE SLIDES (REVEAL.JS):
+   - Clique no menu "Apresentar" na barra superior para iniciar a apresentação dos dados atuais
+     do PDI em slides interativos (Reveal.js), ou abra a seta ao lado para ir direto a um slide:
+     * Slide 1: Resumo do PDI (indicadores e destaques gerais)
+     * Slide 2: Radar de Competências (gráfico radar + análise de ponto forte e prioridade)
+     * Slide 3: Skills (Competências) com comparativo visual de nível atual x meta
+     * Slide 4: Objetivos e Metas com progresso percentual e prazos
+   - Atalhos durante a apresentação:
+     * Setas do teclado / Espaço: avançar e voltar slides (↑ / ↓ se houver várias páginas)
+     * O: visão geral dos slides
+     * F: alternar tela cheia
+     * Esc: sair da visão geral ou encerrar a apresentação
+   - Use o botão "Baixar PDF" (dentro do menu "Apresentar" ou na barra da apresentação) para
+     exportar todos os slides em formato widescreen 16:9 diretamente para um arquivo PDF.
+   - Use o botão "Ouvir slide" na barra da apresentação para narrar o conteúdo do slide atual.
