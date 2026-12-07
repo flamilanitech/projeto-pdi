@@ -1338,6 +1338,12 @@ body.voz-barra-aberta {
   background: #334155;
   color: #fff;
 }
+.presentation-action-btn.is-speaking {
+  background: #1d4ed8;
+  color: #fff;
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+}
 .presentation-pdf-btn {
   background: #0f766e;
   color: #fff;
@@ -1363,6 +1369,37 @@ body.voz-barra-aberta {
 .presentation-close-btn {
   padding: 0.4rem 0.8rem;
   font-size: 0.84rem;
+}
+.presentation-back-btn {
+  background: #dc2626;
+  color: #fff;
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 0.42rem 0.82rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: background-color 0.15s ease;
+}
+.presentation-back-btn:hover {
+  background: #b91c1c;
+  color: #fff;
+}
+.presentation-back-btn:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+.presentation-back-btn svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 .presentation-stage {

@@ -4,15 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PDI - Plano de Desenvolvimento Individual</title>
-    <link
-      rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css"
-    />
     <link rel="stylesheet" href="assets/style.css" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   </head>
   <body>
     <a href="#conteudo-principal" class="skip-link"
@@ -970,113 +963,8 @@
       </div>
     </div>
 
-    <!-- Overlay de Apresentação (Reveal.js) -->
-    <div
-      id="presentation-overlay"
-      class="presentation-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Apresentação de slides do PDI"
-      hidden
-    >
-      <div class="presentation-topbar">
-        <div class="presentation-brand">
-          <span class="presentation-badge">Apresentação PDI</span>
-          <nav class="presentation-nav" aria-label="Navegação rápida de slides">
-            <button
-              type="button"
-              class="presentation-nav-btn"
-              data-go-slide="0"
-            >
-              Resumo
-            </button>
-            <button
-              type="button"
-              class="presentation-nav-btn"
-              data-go-slide="1"
-            >
-              Radar Skills
-            </button>
-            <button
-              type="button"
-              class="presentation-nav-btn"
-              data-go-slide="2"
-            >
-              Skills
-            </button>
-            <button
-              type="button"
-              class="presentation-nav-btn"
-              data-go-slide="3"
-            >
-              Radar Objetivos
-            </button>
-            <button
-              type="button"
-              class="presentation-nav-btn"
-              data-go-slide="4"
-            >
-              Objetivos
-            </button>
-          </nav>
-        </div>
-        <div class="presentation-actions">
-          <button
-            id="btn-ouvir-slide"
-            type="button"
-            class="presentation-action-btn"
-            aria-label="Ouvir conteúdo do slide atual"
-          >
-            <span aria-hidden="true">🔊</span> Ouvir slide
-          </button>
-          <button
-            id="btn-baixar-pdf-slide"
-            type="button"
-            class="presentation-action-btn presentation-pdf-btn"
-            aria-label="Baixar apresentação de slides em PDF"
-            title="Baixar todos os slides em arquivo PDF"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" x2="12" y1="15" y2="3" />
-            </svg>
-            <span class="pdf-btn-label">Baixar PDF</span>
-          </button>
-          <button
-            id="btn-visao-geral-slides"
-            type="button"
-            class="presentation-action-btn"
-            title="Visão geral dos slides (tecla O)"
-          >
-            Visão geral
-          </button>
-          <button
-            id="btn-tela-cheia"
-            type="button"
-            class="presentation-action-btn"
-            title="Alternar tela cheia (tecla F)"
-          >
-            Tela cheia
-          </button>
-          <button
-            id="btn-sair-apresentacao"
-            type="button"
-            class="btn-danger presentation-close-btn"
-          >
-            Sair (Esc)
-          </button>
-        </div>
-      </div>
-
-      <div class="presentation-stage">
-        <div id="pdi-reveal" class="reveal">
-          <div id="pdi-slides" class="slides"></div>
-        </div>
-      </div>
-    </div>
-
     <script src="assets/db.js"></script>
+    <script src="assets/pdi-shared.js"></script>
     <script src="assets/app.js"></script>
   </body>
 </html>
