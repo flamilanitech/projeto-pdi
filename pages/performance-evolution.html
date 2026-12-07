@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Evolução de Desempenho - Meu PDI</title>
-    <link rel="stylesheet" href="../assets/style.css?v=2" />
+    <link rel="stylesheet" href="../assets/style.css?v=3" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   </head>
   <body>
@@ -86,6 +86,211 @@
           tabindex="-1"
         />
 
+        <div class="data-menu-wrapper evo-sections-menu-wrapper">
+          <button
+            id="btn-menu-secoes"
+            type="button"
+            class="btn-data-menu btn-evo-sections"
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-controls="menu-secoes-dropdown"
+            title="Escolher quais seções exibir ou ocultar nesta página"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <line x1="4" y1="21" x2="4" y2="14" />
+              <line x1="4" y1="10" x2="4" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12" y2="3" />
+              <line x1="20" y1="21" x2="20" y2="16" />
+              <line x1="20" y1="12" x2="20" y2="3" />
+              <line x1="1" y1="14" x2="7" y2="14" />
+              <line x1="9" y1="8" x2="15" y2="8" />
+              <line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+            <span>Exibir seções</span>
+            <span id="badge-secoes-visiveis" class="evo-sections-count-badge"
+              >7/7</span
+            >
+            <svg
+              class="menu-caret-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          <div
+            id="menu-secoes-dropdown"
+            class="topbar-dropdown topbar-dropdown-right evo-sections-dropdown"
+            role="dialog"
+            aria-label="Configurar seções visíveis"
+            hidden
+          >
+            <div class="evo-sections-dropdown-header">
+              <span class="evo-sections-dropdown-title">Seções da página</span>
+              <div class="evo-sections-quick-actions">
+                <button
+                  id="btn-secoes-todas"
+                  type="button"
+                  class="evo-sections-quick-btn"
+                >
+                  Todas
+                </button>
+                <button
+                  id="btn-secoes-so-timeline"
+                  type="button"
+                  class="evo-sections-quick-btn"
+                >
+                  Só linha do tempo
+                </button>
+              </div>
+            </div>
+
+            <div class="present-dropdown-divider" role="separator"></div>
+
+            <div
+              class="evo-sections-checklist"
+              role="group"
+              aria-label="Exibir ou ocultar seções"
+            >
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="comparador"
+                    checked
+                  />
+                  <span>Comparar Fases</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="comparador"
+                  title="Exibir somente Comparar Fases"
+                >
+                  Somente
+                </button>
+              </div>
+
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="kpis"
+                    checked
+                  />
+                  <span>Indicadores (KPIs)</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="kpis"
+                  title="Exibir somente Indicadores (KPIs)"
+                >
+                  Somente
+                </button>
+              </div>
+
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="decisao"
+                    checked
+                  />
+                  <span>Quadro de Decisão</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="decisao"
+                  title="Exibir somente Quadro de Decisão"
+                >
+                  Somente
+                </button>
+              </div>
+
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="timeline"
+                    checked
+                  />
+                  <span>Linha do Tempo por Data</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="timeline"
+                  title="Exibir somente Linha do Tempo por Data"
+                >
+                  Somente
+                </button>
+              </div>
+
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="comparativo"
+                    checked
+                  />
+                  <span>Gráfico Comparativo</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="comparativo"
+                  title="Exibir somente Gráfico Comparativo"
+                >
+                  Somente
+                </button>
+              </div>
+
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="detalhamento"
+                    checked
+                  />
+                  <span>Detalhamento por Item</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="detalhamento"
+                  title="Exibir somente Detalhamento por Item"
+                >
+                  Somente
+                </button>
+              </div>
+
+              <div class="evo-section-option-row">
+                <label class="evo-section-checkbox-label">
+                  <input
+                    type="checkbox"
+                    data-evo-section-toggle="arquivos"
+                    checked
+                  />
+                  <span>Fases Salvas (Histórico)</span>
+                </label>
+                <button
+                  type="button"
+                  class="evo-section-only-btn"
+                  data-evo-section-only="arquivos"
+                  title="Exibir somente Fases Salvas"
+                >
+                  Somente
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <button
           id="btn-ouvir-evolucao"
           type="button"
@@ -116,7 +321,11 @@
 
     <main id="conteudo-evolucao" class="evo-container" tabindex="-1">
       <!-- Seletor de Fases -->
-      <section class="card evo-full-span" aria-labelledby="titulo-comparador">
+      <section
+        class="card evo-full-span"
+        data-evo-section="comparador"
+        aria-labelledby="titulo-comparador"
+      >
         <div class="card-header">
           <div>
             <h2 id="titulo-comparador">Comparar Fases de Desempenho</h2>
@@ -182,6 +391,7 @@
       <!-- KPIs Comparativos -->
       <section
         class="evo-kpi-grid evo-full-span"
+        data-evo-section="kpis"
         aria-label="Indicadores comparativos entre as fases selecionadas"
       >
         <article class="card evo-kpi-card">
@@ -243,6 +453,7 @@
       <!-- Quadro de Decisão: Melhorar | Aumentar | Manter -->
       <section
         class="evo-full-span evo-decision-grid"
+        data-evo-section="decisao"
         aria-label="Classificação do que melhorar, aumentar e manter"
       >
         <article class="card evo-decision-col is-improve">
@@ -289,7 +500,11 @@
       </section>
 
       <!-- Gráficos: Linha do Tempo + Comparativo de Fases -->
-      <section class="card evo-chart-card" aria-labelledby="titulo-timeline">
+      <section
+        class="card evo-chart-card"
+        data-evo-section="timeline"
+        aria-labelledby="titulo-timeline"
+      >
         <div class="card-header chart-card-header">
           <h2 id="titulo-timeline">Linha do Tempo por Data</h2>
           <div class="card-header-actions chart-header-actions">
@@ -346,7 +561,11 @@
         </div>
       </section>
 
-      <section class="card evo-chart-card" aria-labelledby="titulo-comparativo">
+      <section
+        class="card evo-chart-card"
+        data-evo-section="comparativo"
+        aria-labelledby="titulo-comparativo"
+      >
         <div class="card-header chart-card-header">
           <h2 id="titulo-comparativo">Comparativo: Fase Base vs. Comparada</h2>
           <div class="card-header-actions chart-header-actions">
@@ -389,7 +608,11 @@
       </section>
 
       <!-- Detalhamento Comparativo Item a Item -->
-      <section class="card evo-full-span" aria-labelledby="titulo-detalhamento">
+      <section
+        class="card evo-full-span"
+        data-evo-section="detalhamento"
+        aria-labelledby="titulo-detalhamento"
+      >
         <div class="card-header evo-detail-header">
           <div>
             <h2 id="titulo-detalhamento">Detalhamento por Competência e Objetivo</h2>
@@ -449,7 +672,11 @@
       </section>
 
       <!-- Lista de Arquivos / Fases na Pasta Histórico -->
-      <section class="card evo-full-span" aria-labelledby="titulo-arquivos">
+      <section
+        class="card evo-full-span"
+        data-evo-section="arquivos"
+        aria-labelledby="titulo-arquivos"
+      >
         <div class="card-header">
           <div>
             <h2 id="titulo-arquivos">Fases Salvas (<code>db-json/historico/</code>)</h2>
@@ -473,6 +700,32 @@
         </div>
 
         <div id="lista-fases-arquivos" class="evo-files-list"></div>
+      </section>
+
+      <!-- Estado vazio quando todas as seções estiverem ocultas -->
+      <section
+        id="evo-empty-sections"
+        class="card evo-full-span evo-empty-sections"
+        aria-live="polite"
+        hidden
+      >
+        <h2>Nenhuma seção selecionada para exibição</h2>
+        <p class="evo-subtitle">
+          Use o menu <strong>Exibir seções</strong> no topo para marcar o que
+          deseja ver, ou escolha uma opção rápida abaixo:
+        </p>
+        <div class="evo-empty-sections-actions">
+          <button id="btn-empty-mostrar-todas" type="button">
+            Mostrar todas as seções
+          </button>
+          <button
+            id="btn-empty-so-timeline"
+            type="button"
+            class="evo-preset-btn"
+          >
+            Exibir só Linha do Tempo
+          </button>
+        </div>
       </section>
     </main>
 

@@ -6,19 +6,36 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
    - Dê duplo clique no arquivo "index.html".
    - O sistema abrirá no navegador usando o localStorage para salvar suas alterações.
 
-2. MENU "DADOS" E BOTÃO "VINCULAR DB.JSON" (BARRA SUPERIOR):
+2. PAINEL PRINCIPAL (SKILLS, OBJETIVOS E GRÁFICOS):
+   - Competências (Skills):
+     * Clique em "+ Nova skill" para cadastrar uma habilidade definindo nome, nível atual (1 a 5)
+       e nível meta (1 a 5), com controle deslizante e prévia visual em tempo real.
+     * Edite ou exclua qualquer skill diretamente nos botões de ação de cada item (com modal de
+       confirmação antes de excluir).
+   - Objetivos e Metas:
+     * Clique em "+ Novo objetivo" para cadastrar descrição, progresso (0% a 100%) e prazo.
+     * Acompanhe o progresso e edite ou exclua objetivos a qualquer momento.
+   - Gráfico Interativo (Radar / Barras):
+     * Alterne entre as abas "Competências" e "Objetivos e Metas".
+     * Alterne entre os modos "Radar" e "Barras" (quando houver menos de 3 itens, o modo barras
+       é utilizado automaticamente para melhor leitura).
+     * Visualize os resumos de "Média Atual / Meta" (skills) e "Progresso Médio" (objetivos),
+       além da opção "Ver descrição textual do gráfico".
+
+3. MENU "DADOS" E BOTÃO "VINCULAR DB.JSON" (BARRA SUPERIOR):
    - Use o botão direto "Vincular db.json" na barra superior para ativar gravação automática no arquivo.
-   - Clique em "Dados" na barra superior para acessar as demais opções com ícones:
-     * Visualizar JSON (inspecionar e copiar os dados atuais no navegador)
+   - Clique em "Dados" na barra superior para acessar as opções de gerenciamento:
+     * Visualizar JSON (inspecionar, ouvir resumo por voz e copiar os dados atuais no navegador)
+     * Salvar fase (histórico) (criar rapidamente um snapshot datado para comparação de evolução)
      * Exportar db.json (baixar seus dados atualizados)
      * Importar db.json (carregar dados de outro arquivo JSON)
      * Restaurar Padrão (voltar aos dados iniciais do assets/db.js)
 
-3. COMO EXPORTAR / COMPARTILHAR SEUS DADOS:
+4. COMO EXPORTAR / COMPARTILHAR SEUS DADOS:
    - Abra o menu "Dados" e clique em "Exportar db.json" para baixar seus dados atualizados.
    - Para carregar dados de outra pessoa, abra "Dados" > "Importar db.json" e selecione o arquivo.
 
-4. COMO SALVAR AUTOMATICAMENTE NO ARQUIVO "db-json/db.json":
+5. COMO SALVAR AUTOMATICAMENTE NO ARQUIVO "db-json/db.json":
    Existem duas formas de manipular o arquivo "db-json/db.json" diretamente ao adicionar, editar ou excluir skills e objetivos:
 
    - OPÇÃO A — Pelo navegador sem servidor (Chrome/Edge):
@@ -31,42 +48,48 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
         node run/server.js
      2. Abra no navegador: http://localhost:3000
      3. O indicador no topo exibirá "db.json: Sincronizado (servidor)" e toda alteração salvará automaticamente no "db-json/db.json".
+     4. A porta padrão é 3000 (pode ser alterada com a variável de ambiente PORT).
 
    - Caso prefira usar json-server:
      npx json-server --watch db-json/db.json
 
-5. ACESSIBILIDADE WEB E LEITURA POR VOZ:
-   - Compatível com leitores de tela (NVDA, VoiceOver, TalkBack): rótulos em todos os campos,
-     descrição textual automática do gráfico radar, botões com contexto, foco visível e
-     anúncios dinâmicos (aria-live).
+6. ACESSIBILIDADE WEB E LEITURA POR VOZ:
+   - Compatível com leitores de tela (NVDA, VoiceOver, TalkBack): link "Pular para o conteúdo principal",
+     rótulos em todos os campos, descrição textual automática dos gráficos, foco visível de alto
+     contraste e anúncios dinâmicos (aria-live).
    - Leitura por voz integrada no navegador (Web Speech API, em português):
-     * Use a barra superior de leitura para ouvir o PDI completo, pausar, retomar, parar ou
-       ajustar a velocidade da voz (0,8x a 1,75x).
+     * Clique em "Leitura por voz" na barra superior para abrir/ocultar a barra de controles
+       fixada na parte inferior da tela.
+     * Na barra de leitura você pode ouvir o PDI completo, pausar, retomar, parar ou ajustar a
+       velocidade da voz (0,8x a 1,75x).
      * Ative "Ler ao focar/clicar" para ouvir qualquer elemento ao clicar ou navegar com Tab.
-     * Use os botões "Ouvir" nas seções e em cada skill/objetivo para ouvir itens específicos.
-     * Pressione Escape para interromper a leitura em andamento.
+     * Use os botões "Ouvir gráfico", "Ouvir seção", "Ouvir resumo" (no modal JSON e na página de
+       Evolução) e os botões individuais de cada skill/objetivo para ouvir itens específicos.
+     * Pressione Escape para interromper a leitura em andamento ou fechar a barra/modais.
 
-6. MODO APRESENTAÇÃO DE SLIDES (REVEAL.JS):
-   - Clique no menu "Apresentar" na barra superior para iniciar a apresentação dos dados atuais
-     do PDI em slides interativos (Reveal.js), ou abra a seta ao lado para ir direto a um slide:
+7. MODO APRESENTAÇÃO DE SLIDES (REVEAL.JS):
+   - Clique em "Apresentar" na barra superior para abrir a página dedicada ("pages/presentation.html")
+     com os dados atuais do PDI em slides interativos (Reveal.js), ou clique na seta ao lado para ir
+     direto a um slide específico ou iniciar já em tela cheia:
      * Slide 1: Resumo do PDI (indicadores e destaques gerais)
-     * Slide 2: Radar de Competências (gráfico radar + análise de ponto forte e prioridade)
+     * Slide 2: Radar de Competências (gráfico + análise de ponto forte e prioridade)
      * Slide 3: Skills (Competências) com comparativo visual de nível atual x meta
-     * Slide 4: Objetivos e Metas com progresso percentual e prazos
+     * Slide 4: Radar de Objetivos (gráfico visual do progresso dos objetivos)
+     * Slide 5: Objetivos e Metas com progresso percentual e prazos
    - Atalhos durante a apresentação:
      * Setas do teclado / Espaço: avançar e voltar slides (↑ / ↓ se houver várias páginas)
      * O: visão geral dos slides
      * F: alternar tela cheia
-     * Esc: sair da visão geral ou encerrar a apresentação
-   - Use o botão "Baixar PDF" (dentro do menu "Apresentar" ou na barra da apresentação) para
-     exportar todos os slides em formato widescreen 16:9 diretamente para um arquivo PDF.
+     * Esc: sair da visão geral ou voltar ao painel do PDI
+   - Use "Baixar apresentação" (PDF) no menu "Apresentar" ou o botão "Baixar PDF" na barra da
+     apresentação para exportar todos os slides em formato widescreen 16:9 diretamente em PDF.
    - Use o botão "Ouvir slide" na barra da apresentação para narrar o conteúdo do slide atual.
 
-7. EVOLUÇÃO DE DESEMPENHO (PERFORMANCE EVOLUTION) E HISTÓRICO POR DATA:
+8. EVOLUÇÃO DE DESEMPENHO (PERFORMANCE EVOLUTION) E HISTÓRICO POR DATA:
    - Clique no botão "Evolução" na barra superior do painel principal para abrir a página
      "pages/performance-evolution.html".
    - Os snapshots de cada fase são armazenados na pasta "db-json/historico/" no formato:
-     db-DD-MM-AAAA-HH-MM-SS.json (ex.: db-21-10-2026-14-30-00.json).
+     db-DD-MM-AAAA-HH-MM-SS.json (ex.: db-06-12-2026-23-22-00.json).
    - Com o servidor local ativo ("node run/server.js"):
      * Ao editar o PDI em uma nova data, um snapshot diário é salvo automaticamente em
        "db-json/historico/" se ainda não houver registro daquele dia.
@@ -75,9 +98,40 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
    - No modo 100% local (sem servidor):
      * Use "Vincular pasta histórico" (Chrome/Edge) para ler e gravar direto na pasta
        "db-json/historico/", ou use "Importar fases (.json)" para carregar vários arquivos.
-   - Na página de Evolução você acompanha:
-     * O que TEM QUE MELHORAR (quedas, estagnação com gap alto ou prazo vencido)
-     * O que AUMENTAR / EVOLUIR (itens em progresso ou próximos da meta)
-     * O que MANTER (competências na meta e objetivos concluídos)
-     * Gráficos de linha do tempo por data (geral, por skill ou por objetivo) e comparativo
-       direto entre qualquer Fase Base e Fase Comparada.
+   - Comparação de fases e diagnóstico:
+     * Selecione qualquer "Fase Base (Antes)" e "Fase Comparada (Depois)", use o botão de
+       inverter fases ou os atalhos "Última fase vs. Atual" e "Primeira fase vs. Atual".
+     * Acompanhe os indicadores comparativos (KPIs) e o Quadro de Decisão automático:
+       - TEM QUE MELHORAR (quedas, estagnação com gap alto ou prazo vencido)
+       - AUMENTAR / EVOLUIR (itens em progresso ou próximos da meta)
+       - MANTER (competências na meta e objetivos concluídos)
+     * Visualize os gráficos de "Linha do Tempo por Data" (Visão Geral, Por Skill ou Por Objetivo)
+       e o "Gráfico Comparativo: Fase Base vs. Comparada" (Competências ou Objetivos).
+     * No "Detalhamento por Competência e Objetivo", filtre por ação recomendada (Todos, Melhorar,
+       Aumentar, Manter), por tendência de variação (Evoluiu, Manteve, Regrediu, Novo, Removido)
+       ou pesquise pelo nome do item.
+     * Em "Fases Salvas", defina qualquer arquivo como Base ou Comparação, visualize o JSON,
+       baixe uma cópia ou exclua snapshots antigos.
+     * Use "Ouvir resumo" na barra superior para ouvir o diagnóstico comparativo por voz.
+   - Personalização de seções visíveis (dropdown "Exibir seções" com checkboxes):
+     * Clique em "Exibir seções" na barra superior da página de Evolução para marcar ou
+       desmarcar individualmente o que deseja ver na tela (Comparar Fases, Indicadores KPIs,
+       Quadro de Decisão, Linha do Tempo por Data, Gráfico Comparativo, Detalhamento por Item
+       e Fases Salvas).
+     * Use o botão "Somente" ao lado de qualquer seção (ou o atalho "Só linha do tempo" no
+       topo do menu) para exibir apenas aquela informação e ocultar o restante, reduzindo o
+       excesso de conteúdo na tela.
+     * Use o atalho "Todas" para voltar a exibir todas as seções de uma vez.
+     * Quando apenas um dos gráficos estiver visível, ele se expande automaticamente para a
+       largura total da página.
+     * Suas preferências ficam salvas no navegador (localStorage) para os próximos acessos.
+
+9. ESTRUTURA DE ARQUIVOS DO PROJETO:
+   - index.html                      : Painel principal do PDI
+   - pages/presentation.html         : Página de apresentação de slides (Reveal.js + PDF)
+   - pages/performance-evolution.html: Página de evolução de desempenho e comparação de fases
+   - assets/                         : Scripts (app.js, db.js, pdi-shared.js, presentation.js,
+                                       performance-evolution.js) e estilos (style.css)
+   - db-json/db.json                 : Base de dados atual do PDI
+   - db-json/historico/              : Snapshots datados das fases (db-DD-MM-AAAA-HH-MM-SS.json)
+   - run/server.js                   : Servidor local Node.js com API (/api/db e /api/historico)

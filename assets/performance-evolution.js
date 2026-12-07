@@ -4,6 +4,27 @@
 // =========================================================
 
 const ID_FASE_ATUAL = '__ATUAL__';
+const EVO_SECTIONS_STORAGE_KEY = 'pdi_evo_secoes_visiveis_v1';
+const EVO_SECOES_PADRAO = {
+  comparador: true,
+  kpis: true,
+  decisao: true,
+  timeline: true,
+  comparativo: true,
+  detalhamento: true,
+  arquivos: true
+};
+const EVO_SECOES_NOMES = {
+  comparador: 'Comparar Fases',
+  kpis: 'Indicadores (KPIs)',
+  decisao: 'Quadro de Decisão',
+  timeline: 'Linha do Tempo por Data',
+  comparativo: 'Gráfico Comparativo',
+  detalhamento: 'Detalhamento por Item',
+  arquivos: 'Fases Salvas (Histórico)'
+};
+
+let secoesVisiveis = carregarPreferenciaSecoes();
 
 let modoHistorico = 'local'; // 'servidor' | 'pasta' | 'local'
 let pastaHistoricoHandle = null;
@@ -44,6 +65,15 @@ const btnImportarFases = document.getElementById('btn-importar-fases');
 const inputImportarFases = document.getElementById('input-importar-fases');
 const btnOuvirEvolucao = document.getElementById('btn-ouvir-evolucao');
 const labelOuvirEvolucao = document.getElementById('label-ouvir-evolucao');
+
+const btnMenuSecoes = document.getElementById('btn-menu-secoes');
+const menuSecoesDropdown = document.getElementById('menu-secoes-dropdown');
+const badgeSecoesVisiveis = document.getElementById('badge-secoes-visiveis');
+const btnSecoesTodas = document.getElementById('btn-secoes-todas');
+const btnSecoesSoTimeline = document.getElementById('btn-secoes-so-timeline');
+const evoEmptySections = document.getElementById('evo-empty-sections');
+const btnEmptyMostrarTodas = document.getElementById('btn-empty-mostrar-todas');
+const btnEmptySoTimeline = document.getElementById('btn-empty-so-timeline');
 
 const selectFaseBase = document.getElementById('select-fase-base');
 const selectFaseComparada = document.getElementById('select-fase-comparada');
@@ -108,6 +138,115 @@ const modalConfirmacaoFase = document.getElementById('modal-confirmacao-fase');
 const modalConfirmFaseMsg = document.getElementById('modal-confirm-fase-msg');
 const btnCancelarConfirmFase = document.getElementById('btn-cancelar-confirm-fase');
 const btnConfirmarExclusaoFase = document.getElementById('btn-confirmar-exclusao-fase');
+
+// =========================================================
+// CONFIGURAÇÃO DE EXIBIÇÃO / OCULTAÇÃO DE SEÇÕES
+// =========================================================
+
+function carregarPreferenciaSecoes() {
+  const resultado = { ...EVO_SECOES_PADRAO };
+  try {
+    const salvo = localStorage.getItem(EVO_SECTIONS_STORAGE_KEY);
+    if (salvo) {
+      const parsed = JSON.parse(salvo);
+      if (parsed && typeof parsed === 'object') {
+        Object.keys(EVO_SECOES_PADRAO).forEach((chave) => {
+          if (typeof parsed[chave] === 'boolean') {
+            resultado[chave] = parsed[chave];
+          }
+        });
+      }
+    }
+  } catch (err) {
+    // Fallback para configuração padrão
+  }
+  return resultado;
+}
+
+function salvarPreferenciaSecoes() {
+  try {
+    localStorage.setItem(EVO_SECTIONS_STORAGE_KEY, JSON.stringify(secoesVisiveis));
+  } catch (err) {
+    // Ignora caso localStorage esteja indisponível
+  }
+}
+
+function abrirMenuSecoes() {
+  if (!menuSecoesDropdown || !btnMenuSecoes) return;
+  menuSecoesDropdown.hidden = false;
+  btnMenuSecoes.setAttribute('aria-expanded', 'true');
+}
+
+function fecharMenuSecoes(restaurarFoco = false) {
+  if (!menuSecoesDropdown || !btnMenuSecoes) return;
+  if (menuSecoesDropdown.hidden) return;
+  menuSecoesDropdown.hidden = true;
+  btnMenuSecoes.setAttribute('aria-expanded', 'false');
+  if (restaurarFoco) btnMenuSecoes.focus();
+}
+
+function aplicarVisibilidadeSecoes({ atualizarGraficos = true } = {}) {
+  const chaves = Object.keys(EVO_SECOES_PADRAO);
+  let totalVisiveis = 0;
+
+  chaves.forEach((chave) => {
+    const visivel = Boolean(secoesVisiveis[chave]);
+    if (visivel) totalVisiveis += 1;
+
+    const secaoEl = document.querySelector(`[data-evo-section="${chave}"]`);
+    if (secaoEl) secaoEl.hidden = !visivel;
+
+    const checkboxEl = document.querySelector(`[data-evo-section-toggle="${chave}"]`);
+    if (checkboxEl) checkboxEl.checked = visivel;
+  });
+
+  // Quando apenas um dos dois gráficos está visível, expande para largura total
+  const timelineEl = document.querySelector('[data-evo-section="timeline"]');
+  const comparativoEl = document.querySelector('[data-evo-section="comparativo"]');
+  const timelineVisivel = Boolean(secoesVisiveis.timeline);
+  const comparativoVisivel = Boolean(secoesVisiveis.comparativo);
+  timelineEl?.classList.toggle('is-solo-chart', timelineVisivel && !comparativoVisivel);
+  comparativoEl?.classList.toggle('is-solo-chart', comparativoVisivel && !timelineVisivel);
+
+  if (badgeSecoesVisiveis) {
+    badgeSecoesVisiveis.textContent = `${totalVisiveis}/${chaves.length}`;
+  }
+  btnMenuSecoes?.classList.toggle('is-filtered', totalVisiveis < chaves.length);
+
+  if (evoEmptySections) {
+    evoEmptySections.hidden = totalVisiveis > 0;
+  }
+
+  if (atualizarGraficos && dadosAtuaisPdi) {
+    requestAnimationFrame(() => {
+      if (timelineVisivel) {
+        renderizarGraficoTimeline();
+      }
+      if (comparativoVisivel && comparacaoAtual) {
+        renderizarGraficoComparativo(comparacaoAtual);
+      }
+    });
+  }
+}
+
+function exibirTodasSecoes() {
+  Object.keys(EVO_SECOES_PADRAO).forEach((chave) => {
+    secoesVisiveis[chave] = true;
+  });
+  salvarPreferenciaSecoes();
+  aplicarVisibilidadeSecoes({ atualizarGraficos: true });
+  anunciarStatus('Todas as seções da evolução de desempenho estão visíveis.');
+}
+
+function exibirSomenteSecao(chaveAlvo) {
+  if (!Object.prototype.hasOwnProperty.call(EVO_SECOES_PADRAO, chaveAlvo)) return;
+  Object.keys(EVO_SECOES_PADRAO).forEach((chave) => {
+    secoesVisiveis[chave] = chave === chaveAlvo;
+  });
+  salvarPreferenciaSecoes();
+  aplicarVisibilidadeSecoes({ atualizarGraficos: true });
+  anunciarStatus(`Exibindo somente a seção ${EVO_SECOES_NOMES[chaveAlvo] || chaveAlvo}.`);
+}
 
 // =========================================================
 // UTILITÁRIOS
@@ -1502,8 +1641,12 @@ function renderizarTudoEvolucao() {
 
   renderizarKpis(comparacaoAtual);
   renderizarQuadroDecisao(comparacaoAtual);
-  renderizarGraficoTimeline();
-  renderizarGraficoComparativo(comparacaoAtual);
+  if (secoesVisiveis.timeline) {
+    renderizarGraficoTimeline();
+  }
+  if (secoesVisiveis.comparativo) {
+    renderizarGraficoComparativo(comparacaoAtual);
+  }
   renderizarDetalhamento(comparacaoAtual);
   renderizarListaArquivos();
 }
@@ -1525,6 +1668,7 @@ function atualizarPreviewNomeArquivoModal() {
 }
 
 function abrirModalSalvarFase() {
+  fecharMenuSecoes(false);
   focoAntesModal = document.activeElement;
   const agora = construirInfoDataSnapshot();
   inputFaseRotulo.value = '';
@@ -1544,6 +1688,7 @@ function fecharModalSalvarFase() {
 }
 
 function abrirModalJsonFase(fase) {
+  fecharMenuSecoes(false);
   focoAntesModal = document.activeElement;
   const payload = {
     meta: {
@@ -1572,6 +1717,7 @@ function fecharModalJsonFase() {
 }
 
 function abrirModalConfirmarExclusao(nomeArquivo) {
+  fecharMenuSecoes(false);
   focoAntesModal = document.activeElement;
   arquivoParaExcluir = nomeArquivo;
   modalConfirmFaseMsg.textContent = `Deseja excluir permanentemente o arquivo "${nomeArquivo}" do histórico de fases?`;
@@ -1675,6 +1821,49 @@ function inicializarEventos() {
     e.target.value = '';
   });
   btnOuvirEvolucao?.addEventListener('click', alternarLeituraVozResumo);
+
+  // Dropdown de exibição/ocultação de seções
+  btnMenuSecoes?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (menuSecoesDropdown.hidden) {
+      abrirMenuSecoes();
+    } else {
+      fecharMenuSecoes(false);
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (
+      menuSecoesDropdown &&
+      !menuSecoesDropdown.hidden &&
+      !e.target.closest('.evo-sections-menu-wrapper')
+    ) {
+      fecharMenuSecoes(false);
+    }
+  });
+
+  document.querySelectorAll('[data-evo-section-toggle]').forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+      const chave = checkbox.dataset.evoSectionToggle;
+      if (!Object.prototype.hasOwnProperty.call(EVO_SECOES_PADRAO, chave)) return;
+      secoesVisiveis[chave] = checkbox.checked;
+      salvarPreferenciaSecoes();
+      aplicarVisibilidadeSecoes({ atualizarGraficos: true });
+      const estado = checkbox.checked ? 'exibida' : 'ocultada';
+      anunciarStatus(`Seção ${EVO_SECOES_NOMES[chave] || chave} ${estado}.`);
+    });
+  });
+
+  document.querySelectorAll('[data-evo-section-only]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      exibirSomenteSecao(btn.dataset.evoSectionOnly);
+    });
+  });
+
+  btnSecoesTodas?.addEventListener('click', exibirTodasSecoes);
+  btnSecoesSoTimeline?.addEventListener('click', () => exibirSomenteSecao('timeline'));
+  btnEmptyMostrarTodas?.addEventListener('click', exibirTodasSecoes);
+  btnEmptySoTimeline?.addEventListener('click', () => exibirSomenteSecao('timeline'));
 
   selectFaseBase?.addEventListener('change', () => {
     faseBaseId = selectFaseBase.value;
@@ -1849,10 +2038,12 @@ function inicializarEventos() {
     }
   });
 
-  // Tecla Escape fecha modais ou para leitura
+  // Tecla Escape fecha dropdown, modais ou para leitura
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    if (!modalSalvarFase.hidden) {
+    if (menuSecoesDropdown && !menuSecoesDropdown.hidden) {
+      fecharMenuSecoes(true);
+    } else if (!modalSalvarFase.hidden) {
       fecharModalSalvarFase();
     } else if (!modalJsonFase.hidden) {
       fecharModalJsonFase();
@@ -1872,5 +2063,6 @@ function inicializarEventos() {
   }
 }
 
+aplicarVisibilidadeSecoes({ atualizarGraficos: false });
 inicializarEventos();
 carregarDadosEHistorico();
