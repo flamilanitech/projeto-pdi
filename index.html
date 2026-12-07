@@ -115,8 +115,17 @@
               role="menuitem"
               data-slide-index="3"
             >
-              <span>Objetivos e Metas</span>
+              <span>Radar de Objetivos</span>
               <small>Slide 4</small>
+            </button>
+            <button
+              type="button"
+              class="present-dropdown-item"
+              role="menuitem"
+              data-slide-index="4"
+            >
+              <span>Objetivos e Metas</span>
+              <small>Slide 5</small>
             </button>
             <div class="present-dropdown-divider" role="separator"></div>
             <button
@@ -294,37 +303,188 @@
 
     <main id="conteudo-principal" class="container" tabindex="-1">
       <section class="card chart-section" aria-labelledby="titulo-radar">
-        <div class="card-header">
+        <div class="card-header chart-card-header">
           <h2 id="titulo-radar">Radar de Competências</h2>
-          <button
-            id="btn-ouvir-radar"
-            type="button"
-            class="btn-listen-sm"
-            aria-label="Ouvir descrição textual do gráfico Radar de Competências"
+          <div class="card-header-actions chart-header-actions">
+            <div
+              class="chart-tabs"
+              role="tablist"
+              aria-label="Alternar dados do gráfico"
+            >
+              <button
+                id="tab-radar-competencias"
+                type="button"
+                class="chart-tab is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="painel-grafico-radar"
+                data-chart-tab="competencias"
+                tabindex="0"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+                <span>Competências</span>
+              </button>
+              <button
+                id="tab-radar-objetivos"
+                type="button"
+                class="chart-tab"
+                role="tab"
+                aria-selected="false"
+                aria-controls="painel-grafico-radar"
+                data-chart-tab="objetivos"
+                tabindex="-1"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="6" />
+                  <circle cx="12" cy="12" r="2" />
+                </svg>
+                <span>Objetivos e Metas</span>
+              </button>
+            </div>
+            <div
+              class="chart-type-toggle"
+              role="group"
+              aria-label="Tipo de visualização do gráfico"
+            >
+              <button
+                id="btn-tipo-radar"
+                type="button"
+                class="chart-type-btn is-active"
+                data-chart-type="radar"
+                aria-pressed="true"
+                title="Exibir em gráfico radar"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <polygon points="12 2 21 8.5 17.5 19.5 6.5 19.5 3 8.5 12 2" />
+                  <polygon points="12 7 16.8 10.5 15 16 9 16 7.2 10.5 12 7" />
+                </svg>
+                <span>Radar</span>
+              </button>
+              <button
+                id="btn-tipo-barras"
+                type="button"
+                class="chart-type-btn"
+                data-chart-type="barras"
+                aria-pressed="false"
+                title="Exibir em barras de progresso"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="3" y="4" width="13" height="4" rx="1.5" />
+                  <rect x="3" y="10" width="18" height="4" rx="1.5" />
+                  <rect x="3" y="16" width="9" height="4" rx="1.5" />
+                </svg>
+                <span>Barras</span>
+              </button>
+            </div>
+            <button
+              id="btn-ouvir-radar"
+              type="button"
+              class="btn-listen-sm"
+              aria-label="Ouvir descrição textual do gráfico Radar de Competências"
+            >
+              <span aria-hidden="true">🔊</span> Ouvir gráfico
+            </button>
+          </div>
+        </div>
+        <div
+          id="painel-grafico-radar"
+          role="tabpanel"
+          aria-labelledby="tab-radar-competencias"
+        >
+          <div
+            id="resumo-media-skills"
+            class="chart-progress-summary is-skill"
+            hidden
           >
-            <span aria-hidden="true">🔊</span> Ouvir gráfico
-          </button>
+            <div class="chart-progress-summary-top">
+              <div class="chart-progress-summary-text">
+                <span class="chart-progress-summary-label">Média Atual / Meta</span>
+                <span class="chart-progress-summary-sub">
+                  Gap médio: <strong id="resumo-skills-gap">0,0 pt</strong> · <span id="resumo-skills-meta">0 de 0 na meta</span>
+                </span>
+              </div>
+              <strong id="resumo-skills-valor" class="chart-progress-summary-value is-skill">
+                <span id="resumo-skills-atual">0,0</span>
+                <small id="resumo-skills-meta-valor" class="chart-progress-summary-denom">/ 0,0</small>
+              </strong>
+            </div>
+            <div
+              id="resumo-skills-trilho"
+              class="item-progress-track chart-progress-summary-track is-skill"
+              role="progressbar"
+              aria-label="Média atual em relação à meta das competências"
+              aria-valuemin="0"
+              aria-valuemax="5"
+              aria-valuenow="0"
+              aria-valuetext="Média atual 0,0 de 5, meta média 0,0 de 5"
+            >
+              <div
+                id="resumo-skills-meta-barra"
+                class="item-progress-meta"
+                style="width: 0%"
+              ></div>
+              <div
+                id="resumo-skills-atual-barra"
+                class="item-progress-fill is-skill"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+          <div
+            id="resumo-progresso-objetivos"
+            class="chart-progress-summary"
+            hidden
+          >
+            <div class="chart-progress-summary-top">
+              <div class="chart-progress-summary-text">
+                <span class="chart-progress-summary-label">Progresso Médio</span>
+                <span class="chart-progress-summary-sub">
+                  Evolução dos objetivos · <span id="resumo-progresso-meta">0 de 0 concluído(s)</span>
+                </span>
+              </div>
+              <strong id="resumo-progresso-valor" class="chart-progress-summary-value">0%</strong>
+            </div>
+            <div
+              id="resumo-progresso-trilho"
+              class="item-progress-track chart-progress-summary-track"
+              role="progressbar"
+              aria-label="Progresso médio dos objetivos"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              aria-valuetext="0 por cento"
+            >
+              <div
+                id="resumo-progresso-barra"
+                class="item-progress-fill is-obj"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+          <p id="aviso-modo-grafico" class="chart-mode-notice" hidden></p>
+          <div id="radar-empty-state" class="chart-empty-state" hidden>
+            Nenhuma competência cadastrada. Adicione skills abaixo para visualizar o gráfico.
+          </div>
+          <div id="radar-canvas-wrapper" class="canvas-wrapper">
+            <canvas
+              id="radar-skills"
+              role="img"
+              tabindex="0"
+              aria-label="Gráfico radar de competências"
+              aria-describedby="descricao-radar"
+            ></canvas>
+          </div>
+          <!-- Descrição sempre disponível para leitores de tela -->
+          <div id="descricao-radar" class="sr-only"></div>
+          <!-- Descrição textual expansível para leitura visual ou por voz -->
+          <details class="chart-description-details">
+            <summary>Ver descrição textual do gráfico</summary>
+            <p id="descricao-radar-visivel" class="chart-description-text"></p>
+          </details>
         </div>
-        <p id="aviso-modo-grafico" class="chart-mode-notice" hidden></p>
-        <div id="radar-empty-state" class="chart-empty-state" hidden>
-          Nenhuma competência cadastrada. Adicione skills abaixo para visualizar o gráfico.
-        </div>
-        <div id="radar-canvas-wrapper" class="canvas-wrapper">
-          <canvas
-            id="radar-skills"
-            role="img"
-            tabindex="0"
-            aria-label="Gráfico radar de competências"
-            aria-describedby="descricao-radar"
-          ></canvas>
-        </div>
-        <!-- Descrição sempre disponível para leitores de tela -->
-        <div id="descricao-radar" class="sr-only"></div>
-        <!-- Descrição textual expansível para leitura visual ou por voz -->
-        <details class="chart-description-details">
-          <summary>Ver descrição textual do gráfico</summary>
-          <p id="descricao-radar-visivel" class="chart-description-text"></p>
-        </details>
       </section>
 
       <section class="card" aria-labelledby="titulo-skills">
@@ -835,7 +995,7 @@
               class="presentation-nav-btn"
               data-go-slide="1"
             >
-              Radar
+              Radar Skills
             </button>
             <button
               type="button"
@@ -848,6 +1008,13 @@
               type="button"
               class="presentation-nav-btn"
               data-go-slide="3"
+            >
+              Radar Objetivos
+            </button>
+            <button
+              type="button"
+              class="presentation-nav-btn"
+              data-go-slide="4"
             >
               Objetivos
             </button>

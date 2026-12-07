@@ -1,8 +1,12 @@
 const STORAGE_KEY = 'pdi_local_v1';
 const VOICE_RATE_KEY = 'pdi_voz_velocidade_v1';
+const CHART_TYPE_KEY = 'pdi_grafico_tipo_v1';
 
 let chartInstancia = null;
 let chartSlideInstancia = null;
+let chartSlideObjetivosInstancia = null;
+let abaGraficoAtiva = 'competencias'; // 'competencias' | 'objetivos'
+let tipoGraficoPreferido = localStorage.getItem(CHART_TYPE_KEY) === 'barras' ? 'barras' : 'radar'; // 'radar' | 'barras'
 let revealInstancia = null;
 let apresentacaoAberta = false;
 let elementoFocoAnterior = null;
@@ -178,7 +182,7 @@ async function vincularOuDesvincularArquivoDb() {
   if (!suporteFilePicker) {
     alert(
       'Este navegador não suporta edição direta de arquivos locais.\n\n' +
-      'Para salvar automaticamente em db-json/db.json, use Chrome/Edge ou execute "node assets/server.js" na pasta do projeto e abra http://localhost:3000.'
+      'Para salvar automaticamente em db-json/db.json, use Chrome/Edge ou execute "node run/server.js" na pasta do projeto e abra http://localhost:3000.'
     );
     return;
   }
@@ -321,9 +325,22 @@ function gerarDescricaoObjetivo(obj) {
 }
 
 const MIN_SKILLS_RADAR = 3;
+const MIN_OBJETIVOS_RADAR = 3;
+
+function modoBarrasAutomaticoCompetencias(skills) {
+  return Array.isArray(skills) && skills.length > 0 && skills.length < MIN_SKILLS_RADAR && tipoGraficoPreferido === 'radar';
+}
+
+function modoBarrasAutomaticoObjetivos(objetivos) {
+  return Array.isArray(objetivos) && objetivos.length > 0 && objetivos.length < MIN_OBJETIVOS_RADAR && tipoGraficoPreferido === 'radar';
+}
 
 function usarModoBarrasCompetencias(skills) {
-  return Array.isArray(skills) && skills.length > 0 && skills.length < MIN_SKILLS_RADAR;
+  return Array.isArray(skills) && skills.length > 0 && (tipoGraficoPreferido === 'barras' || skills.length < MIN_SKILLS_RADAR);
+}
+
+function usarModoBarrasObjetivos(objetivos) {
+  return Array.isArray(objetivos) && objetivos.length > 0 && (tipoGraficoPreferido === 'barras' || objetivos.length < MIN_OBJETIVOS_RADAR);
 }
 
 function gerarDescricaoRadar(skills) {
@@ -332,11 +349,48 @@ function gerarDescricaoRadar(skills) {
   }
   const total = skills.length;
   const rotuloTotal = total === 1 ? '1 competência cadastrada' : `${total} competências cadastradas`;
+  const mediaAtual = skills.reduce((acc, s) => acc + Math.max(0, Math.min(5, Number(s.nivelAtual) || 0)), 0) / total;
+  const mediaMeta = skills.reduce((acc, s) => acc + Math.max(0, Math.min(5, Number(s.nivelMeta) || 0)), 0) / total;
+  const gapMedio = skills.reduce((acc, s) => acc + Math.max(0, (Number(s.nivelMeta) || 0) - (Number(s.nivelAtual) || 0)), 0) / total;
+  const resumoMedia = `Média atual ${formatarNumeroPtBr(mediaAtual)} de 5 e meta média ${formatarNumeroPtBr(mediaMeta)} de 5, com gap médio de ${formatarNumeroPtBr(gapMedio)} pontos.`;
   const detalhes = skills.map(gerarDescricaoSkill).join(' ');
   if (usarModoBarrasCompetencias(skills)) {
-    return `Gráfico de barras comparando nível atual e meta de ${rotuloTotal}. O formato radar é exibido automaticamente a partir de ${MIN_SKILLS_RADAR} competências. ${detalhes}`;
+    const complemento = modoBarrasAutomaticoCompetencias(skills)
+      ? ` O formato radar é exibido automaticamente a partir de ${MIN_SKILLS_RADAR} competências.`
+      : '';
+    return `Gráfico de barras de progresso comparando nível atual e meta de ${rotuloTotal}. ${resumoMedia}${complemento} ${detalhes}`;
   }
-  return `Gráfico radar comparando nível atual e meta de ${rotuloTotal}. ${detalhes}`;
+  return `Gráfico radar comparando nível atual e meta de ${rotuloTotal}. ${resumoMedia} ${detalhes}`;
+}
+
+function gerarDescricaoRadarObjetivos(objetivos) {
+  if (!objetivos.length) {
+    return 'Gráfico de objetivos e metas sem objetivos cadastrados no momento.';
+  }
+  const total = objetivos.length;
+  const rotuloTotal = total === 1 ? '1 objetivo cadastrado' : `${total} objetivos cadastrados`;
+  const progressoMedio = Math.round(
+    objetivos.reduce((acc, o) => acc + Math.max(0, Math.min(100, Number(o.progresso) || 0)), 0) / total
+  );
+  const resumoMedia = `Progresso médio de ${progressoMedio} por cento na evolução dos objetivos.`;
+  const detalhes = objetivos.map(gerarDescricaoObjetivo).join(' ');
+  if (usarModoBarrasObjetivos(objetivos)) {
+    const complemento = modoBarrasAutomaticoObjetivos(objetivos)
+      ? ` O formato radar é exibido automaticamente a partir de ${MIN_OBJETIVOS_RADAR} objetivos.`
+      : '';
+    return `Gráfico de barras de progresso mostrando o andamento de ${rotuloTotal}. ${resumoMedia}${complemento} ${detalhes}`;
+  }
+  return `Gráfico radar comparando o progresso atual e a meta de 100 por cento de ${rotuloTotal}. ${resumoMedia} ${detalhes}`;
+}
+
+function gerarDescricaoGraficoAtivo(dados) {
+  const origem = dados && typeof dados === 'object' && !Array.isArray(dados)
+    ? dados
+    : obterDados();
+  if (abaGraficoAtiva === 'objetivos') {
+    return gerarDescricaoRadarObjetivos(origem.objetivos || []);
+  }
+  return gerarDescricaoRadar(origem.skills || []);
 }
 
 function gerarResumoSkills(skills) {
@@ -365,21 +419,51 @@ function gerarResumoCompletoPDI(dados) {
   ].join(' ');
 }
 
-function atualizarDescricaoGrafico(skills) {
+function atualizarDescricaoGrafico(dados) {
+  const origem = Array.isArray(dados)
+    ? { skills: dados, objetivos: obterDados().objetivos }
+    : (dados || obterDados());
   const canvas = document.getElementById('radar-skills');
   const descSr = document.getElementById('descricao-radar');
   const descVisivel = document.getElementById('descricao-radar-visivel');
-  const texto = gerarDescricaoRadar(skills);
+  const btnOuvirRadar = document.getElementById('btn-ouvir-radar');
+  const ehObjetivos = abaGraficoAtiva === 'objetivos';
+  const texto = gerarDescricaoGraficoAtivo(origem);
 
   if (canvas) {
-    const qtd = skills.length;
-    let resumoCurto = 'Gráfico de competências vazio';
-    if (usarModoBarrasCompetencias(skills)) {
-      resumoCurto = `Gráfico de barras comparativo de competências com ${qtd} ${qtd === 1 ? 'habilidade' : 'habilidades'}`;
-    } else if (qtd >= MIN_SKILLS_RADAR) {
-      resumoCurto = `Gráfico radar de competências com ${qtd} habilidades`;
+    if (ehObjetivos) {
+      const objetivos = origem.objetivos || [];
+      const qtd = objetivos.length;
+      let resumoCurto = 'Gráfico de objetivos e metas vazio';
+      if (usarModoBarrasObjetivos(objetivos)) {
+        resumoCurto = `Gráfico de barras de progresso com ${qtd} ${qtd === 1 ? 'objetivo' : 'objetivos'}`;
+      } else if (qtd >= MIN_OBJETIVOS_RADAR) {
+        resumoCurto = `Gráfico radar de objetivos e metas com ${qtd} objetivos`;
+      }
+      canvas.setAttribute('aria-label', resumoCurto);
+    } else {
+      const skills = origem.skills || [];
+      const qtd = skills.length;
+      let resumoCurto = 'Gráfico de competências vazio';
+      if (usarModoBarrasCompetencias(skills)) {
+        resumoCurto = `Gráfico de barras comparativo de competências com ${qtd} ${qtd === 1 ? 'habilidade' : 'habilidades'}`;
+      } else if (qtd >= MIN_SKILLS_RADAR) {
+        resumoCurto = `Gráfico radar de competências com ${qtd} habilidades`;
+      }
+      canvas.setAttribute('aria-label', resumoCurto);
     }
-    canvas.setAttribute('aria-label', resumoCurto);
+  }
+  if (btnOuvirRadar) {
+    const modoBarras = ehObjetivos
+      ? usarModoBarrasObjetivos(origem.objetivos || [])
+      : usarModoBarrasCompetencias(origem.skills || []);
+    const tipoTexto = modoBarras ? 'Barras de progresso' : 'Radar';
+    btnOuvirRadar.setAttribute(
+      'aria-label',
+      ehObjetivos
+        ? `Ouvir descrição textual do gráfico ${tipoTexto} de Objetivos e Metas`
+        : `Ouvir descrição textual do gráfico ${tipoTexto} de Competências`
+    );
   }
   if (descSr) descSr.textContent = texto;
   if (descVisivel) descVisivel.textContent = texto;
@@ -663,7 +747,7 @@ function obterTextoAcessivelElemento(el) {
   if (!el) return '';
 
   if (el.id === 'radar-skills') {
-    return gerarDescricaoRadar(obterDados().skills);
+    return gerarDescricaoGraficoAtivo(obterDados());
   }
 
   if (el.matches('input, select, textarea')) {
@@ -808,7 +892,7 @@ function inicializarControlesVoz() {
 
   document.getElementById('btn-ouvir-radar')?.addEventListener('click', () => {
     const secao = document.querySelector('.chart-section');
-    falarTexto(gerarDescricaoRadar(obterDados().skills), secao);
+    falarTexto(gerarDescricaoGraficoAtivo(obterDados()), secao);
   });
 
   document.getElementById('btn-ouvir-skills')?.addEventListener('click', () => {
@@ -1387,8 +1471,19 @@ function renderizarTudo() {
     }).join('');
   }
 
-  atualizarGrafico(dados.skills);
-  atualizarDescricaoGrafico(dados.skills);
+  atualizarGrafico(dados);
+  atualizarDescricaoGrafico(dados);
+}
+
+function truncarRotuloGrafico(texto, maxCaracteres = 32) {
+  const limpo = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (limpo.length <= maxCaracteres) return limpo;
+  const corte = limpo.slice(0, maxCaracteres - 1);
+  const ultimoEspaco = corte.lastIndexOf(' ');
+  const base = ultimoEspaco >= Math.floor(maxCaracteres * 0.55)
+    ? corte.slice(0, ultimoEspaco)
+    : corte;
+  return `${base.trimEnd()}…`;
 }
 
 function quebrarRotuloGrafico(texto, limiteLinha = 18) {
@@ -1413,7 +1508,41 @@ function quebrarRotuloGrafico(texto, limiteLinha = 18) {
   return linhas.length > 1 ? linhas : limpo;
 }
 
-function criarPluginRotulosBarra(corTexto, tamanhoFonte = 12) {
+function criarPluginTrilhoBarras(corTrilho, raio = 6) {
+  return {
+    id: 'trilhoBarrasProgresso',
+    beforeDatasetsDraw(chart) {
+      if (chart.config.type !== 'bar' || chart.options.indexAxis !== 'y') return;
+      const { ctx, chartArea } = chart;
+      if (!chartArea) return;
+      const larguraTotal = chartArea.right - chartArea.left;
+      if (larguraTotal <= 0) return;
+
+      ctx.save();
+      ctx.fillStyle = corTrilho;
+      chart.data.datasets.forEach((_, datasetIndex) => {
+        if (!chart.isDatasetVisible(datasetIndex)) return;
+        const meta = chart.getDatasetMeta(datasetIndex);
+        meta.data.forEach(barra => {
+          const altura = barra.height || 0;
+          if (altura <= 0) return;
+          const y = barra.y - altura / 2;
+          const r = Math.min(raio, altura / 2, larguraTotal / 2);
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(chartArea.left, y, larguraTotal, altura, r);
+          } else {
+            ctx.rect(chartArea.left, y, larguraTotal, altura);
+          }
+          ctx.fill();
+        });
+      });
+      ctx.restore();
+    }
+  };
+}
+
+function criarPluginRotulosBarra(corTexto, tamanhoFonte = 12, formatadorValor = (valor) => `${valor}/5`) {
   return {
     id: 'rotulosValoresBarra',
     afterDatasetsDraw(chart) {
@@ -1431,7 +1560,7 @@ function criarPluginRotulosBarra(corTexto, tamanhoFonte = 12) {
         meta.data.forEach((barra, index) => {
           const valor = dataset.data[index];
           if (valor === null || valor === undefined) return;
-          ctx.fillText(`${valor}/5`, barra.x + 8, barra.y);
+          ctx.fillText(formatadorValor(valor), barra.x + 8, barra.y);
         });
       });
 
@@ -1553,7 +1682,10 @@ function criarConfiguracaoGraficoCompetencias(skills, { tema = 'claro', animar =
           }
         }
       },
-      plugins: [criarPluginRotulosBarra(corTextoPrincipal, escuro ? 13 : 12)]
+      plugins: [
+        criarPluginTrilhoBarras(escuro ? 'rgba(148, 163, 184, 0.14)' : 'rgba(226, 232, 240, 0.65)', 6),
+        criarPluginRotulosBarra(corTextoPrincipal, escuro ? 13 : 12)
+      ]
     };
   }
 
@@ -1635,8 +1767,474 @@ function criarConfiguracaoGraficoCompetencias(skills, { tema = 'claro', animar =
   };
 }
 
-function atualizarGrafico(skills) {
+function criarConfiguracaoGraficoObjetivos(objetivos, { tema = 'claro', animar = true, responsivo = true } = {}) {
+  const escuro = tema === 'escuro';
+  const modoBarras = usarModoBarrasObjetivos(objetivos);
+  const titulosCompletos = objetivos.map(o => String(o.titulo || ''));
+  const prazosFormatados = objetivos.map(o => formatarDataBr(o.prazo));
+  const labels = titulosCompletos.map(titulo =>
+    quebrarRotuloGrafico(
+      truncarRotuloGrafico(titulo, modoBarras ? 42 : 30),
+      modoBarras ? 24 : 16
+    )
+  );
+  const dadosProgresso = objetivos.map(o => Math.max(0, Math.min(100, Number(o.progresso) || 0)));
+  const dadosMeta = objetivos.map(() => 100);
+
+  const corTextoPrincipal = escuro ? '#f8fafc' : '#1e293b';
+  const corTextoSecundario = escuro ? '#cbd5e1' : '#475569';
+  const corGrade = escuro ? 'rgba(148, 163, 184, 0.25)' : 'rgba(148, 163, 184, 0.32)';
+  const corBordaPonto = escuro ? '#0f172a' : '#ffffff';
+
+  const tooltipConfig = {
+    backgroundColor: escuro ? 'rgba(15, 23, 42, 0.95)' : 'rgba(15, 23, 42, 0.92)',
+    titleColor: '#f8fafc',
+    bodyColor: '#e2e8f0',
+    padding: 10,
+    cornerRadius: 8,
+    callbacks: {
+      title(items) {
+        if (!items.length) return '';
+        return titulosCompletos[items[0].dataIndex] || items[0].label;
+      },
+      label(context) {
+        const valor = modoBarras ? context.parsed.x : context.parsed.r;
+        return ` ${context.dataset.label}: ${valor}%`;
+      },
+      afterBody(items) {
+        if (!items.length) return [];
+        const idx = items[0].dataIndex;
+        const progresso = dadosProgresso[idx];
+        const linhas = [`Prazo: ${prazosFormatados[idx]}`];
+        if (progresso >= 100) {
+          linhas.push('Status: Concluído');
+        } else {
+          linhas.push(`Restante: ${100 - progresso}%`);
+        }
+        return linhas;
+      }
+    }
+  };
+
+  if (modoBarras) {
+    return {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'Progresso Atual (%)',
+            data: dadosProgresso,
+            backgroundColor: escuro ? 'rgba(52, 211, 153, 0.88)' : 'rgba(16, 185, 129, 0.85)',
+            borderColor: escuro ? '#34d399' : '#059669',
+            borderWidth: 1.5,
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: escuro ? 38 : 30,
+            barPercentage: 0.72,
+            categoryPercentage: objetivos.length === 1 ? 0.5 : 0.62
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: responsivo,
+        maintainAspectRatio: false,
+        devicePixelRatio: (!responsivo && !animar) ? 2 : undefined,
+        animation: animar ? { duration: 350 } : false,
+        layout: {
+          padding: {
+            top: escuro ? 12 : 4,
+            bottom: escuro ? 18 : 6,
+            left: escuro ? 10 : 4,
+            right: escuro ? 56 : 48
+          }
+        },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: {
+              color: corTextoPrincipal,
+              usePointStyle: true,
+              pointStyle: 'rectRounded',
+              font: { size: escuro ? 14 : 13, weight: '600' },
+              padding: 16
+            }
+          },
+          tooltip: tooltipConfig
+        },
+        scales: {
+          x: {
+            min: 0,
+            max: 100,
+            border: { display: false },
+            grid: { color: corGrade },
+            ticks: {
+              stepSize: 20,
+              color: corTextoSecundario,
+              font: { size: escuro ? 13 : 12, weight: '500' },
+              callback: (value) => `${value}%`
+            }
+          },
+          y: {
+            border: { display: false },
+            grid: { display: false },
+            ticks: {
+              color: corTextoPrincipal,
+              padding: 8,
+              font: { size: escuro ? 14 : 13, weight: '600' }
+            }
+          }
+        }
+      },
+      plugins: [
+        criarPluginTrilhoBarras(escuro ? 'rgba(148, 163, 184, 0.14)' : 'rgba(226, 232, 240, 0.7)', 6),
+        criarPluginRotulosBarra(corTextoPrincipal, escuro ? 13 : 12, (valor) => `${valor}%`)
+      ]
+    };
+  }
+
+  return {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Progresso Atual (%)',
+          data: dadosProgresso,
+          backgroundColor: escuro ? 'rgba(52, 211, 153, 0.28)' : 'rgba(16, 185, 129, 0.24)',
+          borderColor: escuro ? '#34d399' : '#10b981',
+          pointBackgroundColor: escuro ? '#34d399' : '#10b981',
+          pointBorderColor: corBordaPonto,
+          pointBorderWidth: escuro ? 2 : 1.5,
+          pointRadius: escuro ? 5 : 4.5,
+          pointHoverRadius: escuro ? 7 : 6.5,
+          borderWidth: escuro ? 3 : 2.5
+        },
+        {
+          label: 'Meta (100%)',
+          data: dadosMeta,
+          backgroundColor: escuro ? 'rgba(129, 140, 248, 0.10)' : 'rgba(99, 102, 241, 0.08)',
+          borderColor: escuro ? '#818cf8' : '#6366f1',
+          borderDash: [6, 4],
+          pointStyle: 'rectRot',
+          pointBackgroundColor: escuro ? '#818cf8' : '#6366f1',
+          pointBorderColor: corBordaPonto,
+          pointBorderWidth: escuro ? 2 : 1.5,
+          pointRadius: escuro ? 5 : 4.5,
+          pointHoverRadius: escuro ? 7 : 6.5,
+          borderWidth: escuro ? 2.5 : 2
+        }
+      ]
+    },
+    options: {
+      responsive: responsivo,
+      maintainAspectRatio: false,
+      devicePixelRatio: (!responsivo && !animar) ? 2 : undefined,
+      animation: animar ? { duration: 400 } : false,
+      layout: {
+        padding: escuro
+          ? { top: 4, bottom: 12, left: 12, right: 12 }
+          : { top: 4, bottom: 8, left: 12, right: 12 }
+      },
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: {
+            color: corTextoPrincipal,
+            usePointStyle: true,
+            font: { size: escuro ? 14 : 13, weight: '600' },
+            padding: 14
+          }
+        },
+        tooltip: tooltipConfig
+      },
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: {
+            stepSize: 20,
+            color: corTextoSecundario,
+            backdropColor: 'transparent',
+            font: { size: escuro ? 12 : 11, weight: '600' },
+            callback: (value) => `${value}%`
+          },
+          grid: { color: corGrade },
+          angleLines: { color: corGrade },
+          pointLabels: {
+            color: escuro ? '#f1f5f9' : '#1e293b',
+            padding: 8,
+            font: { size: escuro ? 13 : 12, weight: '600' }
+          }
+        }
+      }
+    }
+  };
+}
+
+function atualizarCabecalhoAbasGrafico(dados = null) {
+  const origem = dados && typeof dados === 'object' && !Array.isArray(dados)
+    ? dados
+    : obterDados();
+  const tituloRadar = document.getElementById('titulo-radar');
+  const painel = document.getElementById('painel-grafico-radar');
+  const tabs = Array.from(document.querySelectorAll('.chart-tab[data-chart-tab]'));
+  const btnTipoRadar = document.getElementById('btn-tipo-radar');
+  const btnTipoBarras = document.getElementById('btn-tipo-barras');
+  const ehObjetivos = abaGraficoAtiva === 'objetivos';
+  const itens = ehObjetivos ? (origem.objetivos || []) : (origem.skills || []);
+  const minimoRadar = ehObjetivos ? MIN_OBJETIVOS_RADAR : MIN_SKILLS_RADAR;
+  const semItens = !itens.length;
+  const modoBarras = ehObjetivos
+    ? usarModoBarrasObjetivos(itens)
+    : usarModoBarrasCompetencias(itens);
+  const mostrarComoBarras = semItens ? tipoGraficoPreferido === 'barras' : modoBarras;
+
+  if (tituloRadar) {
+    if (ehObjetivos) {
+      tituloRadar.textContent = mostrarComoBarras
+        ? 'Barras de Progresso — Objetivos e Metas'
+        : 'Radar de Objetivos e Metas';
+    } else {
+      tituloRadar.textContent = mostrarComoBarras
+        ? 'Barras de Progresso — Competências'
+        : 'Radar de Competências';
+    }
+  }
+
+  let abaAtivaEl = null;
+  tabs.forEach(tab => {
+    const ativa = tab.dataset.chartTab === abaGraficoAtiva;
+    tab.classList.toggle('is-active', ativa);
+    tab.setAttribute('aria-selected', String(ativa));
+    tab.setAttribute('tabindex', ativa ? '0' : '-1');
+    if (ativa) abaAtivaEl = tab;
+  });
+
+  if (painel && abaAtivaEl) {
+    painel.setAttribute('aria-labelledby', abaAtivaEl.id);
+  }
+
+  if (btnTipoRadar) {
+    const radarDisponivel = itens.length >= minimoRadar;
+    const radarAtivo = !mostrarComoBarras && radarDisponivel;
+    btnTipoRadar.disabled = !radarDisponivel;
+    btnTipoRadar.classList.toggle('is-active', radarAtivo);
+    btnTipoRadar.setAttribute('aria-pressed', String(radarAtivo));
+    btnTipoRadar.title = radarDisponivel
+      ? 'Exibir em gráfico radar'
+      : `Adicione pelo menos ${minimoRadar} ${ehObjetivos ? 'objetivos' : 'competências'} para exibir o formato radar`;
+  }
+
+  if (btnTipoBarras) {
+    const barrasAtivo = !semItens && mostrarComoBarras;
+    btnTipoBarras.disabled = semItens;
+    btnTipoBarras.classList.toggle('is-active', barrasAtivo);
+    btnTipoBarras.setAttribute('aria-pressed', String(barrasAtivo));
+    btnTipoBarras.title = 'Exibir em barras de progresso';
+  }
+}
+
+function alternarAbaGrafico(novaAba, { moverFoco = false, anunciar = true } = {}) {
+  const abaNormalizada = novaAba === 'objetivos' ? 'objetivos' : 'competencias';
+  const mudou = abaGraficoAtiva !== abaNormalizada;
+  abaGraficoAtiva = abaNormalizada;
+
+  const dados = obterDados();
+  atualizarCabecalhoAbasGrafico(dados);
+  atualizarGrafico(dados);
+  atualizarDescricaoGrafico(dados);
+
+  if (moverFoco) {
+    const abaEl = document.querySelector(`.chart-tab[data-chart-tab="${abaGraficoAtiva}"]`);
+    if (abaEl) abaEl.focus();
+  }
+
+  if (anunciar && mudou) {
+    const ehObjetivos = abaGraficoAtiva === 'objetivos';
+    const modoBarras = ehObjetivos
+      ? usarModoBarrasObjetivos(dados.objetivos)
+      : usarModoBarrasCompetencias(dados.skills);
+    const tipoLabel = modoBarras ? 'barras de progresso' : 'radar';
+    anunciarStatus(
+      ehObjetivos
+        ? `Exibindo gráfico de ${tipoLabel} de Objetivos e Metas.`
+        : `Exibindo gráfico de ${tipoLabel} de Competências.`
+    );
+  }
+}
+
+function alterarTipoGrafico(novoTipo, { anunciar = true } = {}) {
+  const tipoNormalizado = novoTipo === 'barras' ? 'barras' : 'radar';
+  const dados = obterDados();
+  const ehObjetivos = abaGraficoAtiva === 'objetivos';
+  const itens = ehObjetivos ? dados.objetivos : dados.skills;
+  const minimoRadar = ehObjetivos ? MIN_OBJETIVOS_RADAR : MIN_SKILLS_RADAR;
+
+  if (tipoNormalizado === 'radar' && itens.length < minimoRadar) {
+    if (anunciar) {
+      anunciarStatus(`Adicione pelo menos ${minimoRadar} ${ehObjetivos ? 'objetivos' : 'competências'} para exibir o formato radar.`);
+    }
+    return;
+  }
+
+  const mudou = tipoGraficoPreferido !== tipoNormalizado;
+  tipoGraficoPreferido = tipoNormalizado;
+  try {
+    localStorage.setItem(CHART_TYPE_KEY, tipoGraficoPreferido);
+  } catch (err) {
+    // Ignora caso localStorage esteja indisponível
+  }
+
+  atualizarCabecalhoAbasGrafico(dados);
+  atualizarGrafico(dados);
+  atualizarDescricaoGrafico(dados);
+
+  if (anunciar && mudou) {
+    anunciarStatus(
+      tipoGraficoPreferido === 'barras'
+        ? 'Visualização do gráfico alterada para barras de progresso.'
+        : 'Visualização do gráfico alterada para radar.'
+    );
+  }
+}
+
+function inicializarAbasGrafico() {
+  const tablist = document.querySelector('.chart-tabs[role="tablist"]');
+  const tabs = Array.from(document.querySelectorAll('.chart-tab[data-chart-tab]'));
+  const botoesTipo = Array.from(document.querySelectorAll('.chart-type-btn[data-chart-type]'));
+
+  if (tablist && tabs.length) {
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        alternarAbaGrafico(tab.dataset.chartTab, { moverFoco: false, anunciar: true });
+      });
+    });
+
+    tablist.addEventListener('keydown', (e) => {
+      const indiceAtual = tabs.indexOf(document.activeElement);
+      if (indiceAtual === -1) return;
+
+      let proximoIndice = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        proximoIndice = (indiceAtual + 1) % tabs.length;
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        proximoIndice = (indiceAtual - 1 + tabs.length) % tabs.length;
+      } else if (e.key === 'Home') {
+        proximoIndice = 0;
+      } else if (e.key === 'End') {
+        proximoIndice = tabs.length - 1;
+      }
+
+      if (proximoIndice !== null) {
+        e.preventDefault();
+        alternarAbaGrafico(tabs[proximoIndice].dataset.chartTab, { moverFoco: true, anunciar: true });
+      }
+    });
+  }
+
+  botoesTipo.forEach(btn => {
+    btn.addEventListener('click', () => {
+      alterarTipoGrafico(btn.dataset.chartType, { anunciar: true });
+    });
+  });
+
+  atualizarCabecalhoAbasGrafico();
+}
+
+function atualizarResumoMediaSkills(skills, exibir) {
+  const container = document.getElementById('resumo-media-skills');
+  if (!container) return;
+
+  const lista = Array.isArray(skills) ? skills : [];
+  if (!exibir || !lista.length) {
+    container.hidden = true;
+    return;
+  }
+
+  const total = lista.length;
+  const mediaAtual = lista.reduce((acc, s) => acc + Math.max(0, Math.min(5, Number(s.nivelAtual) || 0)), 0) / total;
+  const mediaMeta = lista.reduce((acc, s) => acc + Math.max(0, Math.min(5, Number(s.nivelMeta) || 0)), 0) / total;
+  const gapMedio = lista.reduce((acc, s) => acc + Math.max(0, (Number(s.nivelMeta) || 0) - (Number(s.nivelAtual) || 0)), 0) / total;
+  const naMeta = lista.filter(s => Number(s.nivelAtual) >= Number(s.nivelMeta)).length;
+
+  const mediaAtualFmt = formatarNumeroPtBr(mediaAtual);
+  const mediaMetaFmt = formatarNumeroPtBr(mediaMeta);
+  const gapMedioFmt = formatarNumeroPtBr(gapMedio);
+  const pctAtual = Math.round((mediaAtual / 5) * 100);
+  const pctMeta = Math.round((mediaMeta / 5) * 100);
+
+  const atualEl = document.getElementById('resumo-skills-atual');
+  const metaValorEl = document.getElementById('resumo-skills-meta-valor');
+  const gapEl = document.getElementById('resumo-skills-gap');
+  const metaTextoEl = document.getElementById('resumo-skills-meta');
+  const atualBarraEl = document.getElementById('resumo-skills-atual-barra');
+  const metaBarraEl = document.getElementById('resumo-skills-meta-barra');
+  const trilhoEl = document.getElementById('resumo-skills-trilho');
+
+  if (atualEl) atualEl.textContent = mediaAtualFmt;
+  if (metaValorEl) metaValorEl.textContent = `/ ${mediaMetaFmt}`;
+  if (gapEl) gapEl.textContent = `${gapMedioFmt} pt`;
+  if (metaTextoEl) metaTextoEl.textContent = `${naMeta} de ${total} na meta`;
+  if (atualBarraEl) atualBarraEl.style.width = `${pctAtual}%`;
+  if (metaBarraEl) metaBarraEl.style.width = `${pctMeta}%`;
+  if (trilhoEl) {
+    trilhoEl.setAttribute('aria-valuenow', mediaAtual.toFixed(1));
+    trilhoEl.setAttribute(
+      'aria-valuetext',
+      `Média atual ${mediaAtualFmt} de 5, meta média ${mediaMetaFmt} de 5, gap médio ${gapMedioFmt} pontos`
+    );
+  }
+
+  container.hidden = false;
+}
+
+function atualizarResumoProgressoObjetivos(objetivos, exibir) {
+  const container = document.getElementById('resumo-progresso-objetivos');
+  if (!container) return;
+
+  const lista = Array.isArray(objetivos) ? objetivos : [];
+  if (!exibir || !lista.length) {
+    container.hidden = true;
+    return;
+  }
+
+  const total = lista.length;
+  const progressoMedio = Math.round(
+    lista.reduce((acc, o) => acc + Math.max(0, Math.min(100, Number(o.progresso) || 0)), 0) / total
+  );
+  const concluidos = lista.filter(o => Number(o.progresso) >= 100).length;
+  const emAndamento = Math.max(0, total - concluidos);
+
+  const valorEl = document.getElementById('resumo-progresso-valor');
+  const metaEl = document.getElementById('resumo-progresso-meta');
+  const barraEl = document.getElementById('resumo-progresso-barra');
+  const trilhoEl = document.getElementById('resumo-progresso-trilho');
+
+  if (valorEl) valorEl.textContent = `${progressoMedio}%`;
+  if (metaEl) metaEl.textContent = `${concluidos} de ${total} concluído(s) · ${emAndamento} em andamento`;
+  if (barraEl) barraEl.style.width = `${progressoMedio}%`;
+  if (trilhoEl) {
+    trilhoEl.setAttribute('aria-valuenow', String(progressoMedio));
+    trilhoEl.setAttribute('aria-valuetext', `${progressoMedio} por cento na evolução dos objetivos`);
+  }
+
+  container.hidden = false;
+}
+
+function atualizarGrafico(dados) {
   if (typeof Chart === 'undefined') return;
+  const origem = Array.isArray(dados)
+    ? { skills: dados, objetivos: obterDados().objetivos }
+    : (dados || obterDados());
+  const ehObjetivos = abaGraficoAtiva === 'objetivos';
+  const itens = ehObjetivos ? (origem.objetivos || []) : (origem.skills || []);
+
+  atualizarCabecalhoAbasGrafico(origem);
+  atualizarResumoMediaSkills(origem.skills || [], !ehObjetivos);
+  atualizarResumoProgressoObjetivos(origem.objetivos || [], ehObjetivos);
+
   const canvas = document.getElementById('radar-skills');
   const wrapper = document.getElementById('radar-canvas-wrapper');
   const avisoModo = document.getElementById('aviso-modo-grafico');
@@ -1647,20 +2245,44 @@ function atualizarGrafico(skills) {
     chartInstancia = null;
   }
 
-  const semSkills = !skills.length;
-  const modoBarras = usarModoBarrasCompetencias(skills);
+  const semItens = !itens.length;
+  const modoBarras = ehObjetivos
+    ? usarModoBarrasObjetivos(itens)
+    : usarModoBarrasCompetencias(itens);
+  const modoBarrasAuto = ehObjetivos
+    ? modoBarrasAutomaticoObjetivos(itens)
+    : modoBarrasAutomaticoCompetencias(itens);
 
-  if (estadoVazio) estadoVazio.hidden = !semSkills;
+  if (estadoVazio) {
+    estadoVazio.textContent = ehObjetivos
+      ? 'Nenhum objetivo cadastrado. Adicione objetivos abaixo para visualizar o gráfico.'
+      : 'Nenhuma competência cadastrada. Adicione skills abaixo para visualizar o gráfico.';
+    estadoVazio.hidden = !semItens;
+  }
   if (wrapper) {
-    wrapper.hidden = semSkills;
+    wrapper.hidden = semItens;
     wrapper.classList.toggle('is-bar-mode', modoBarras);
-    wrapper.classList.toggle('is-single-skill', skills.length === 1);
+    wrapper.classList.toggle('is-single-skill', itens.length === 1);
+    if (!semItens && modoBarras) {
+      const alturaPorItem = ehObjetivos ? 58 : 68;
+      const alturaCalculada = Math.max(180, itens.length * alturaPorItem + 76);
+      wrapper.style.height = `${alturaCalculada}px`;
+    } else {
+      wrapper.style.removeProperty('height');
+    }
   }
   if (avisoModo) {
-    if (modoBarras) {
-      const falta = MIN_SKILLS_RADAR - skills.length;
-      const textoFalta = falta === 1 ? 'mais 1 competência' : `mais ${falta} competências`;
-      avisoModo.textContent = `Visualização adaptada para gráfico de barras comparativo: com menos de ${MIN_SKILLS_RADAR} skills o radar vira uma linha. Adicione ${textoFalta} para exibir o formato radar.`;
+    avisoModo.classList.toggle('is-obj', ehObjetivos);
+    if (modoBarrasAuto) {
+      if (ehObjetivos) {
+        const falta = MIN_OBJETIVOS_RADAR - itens.length;
+        const textoFalta = falta === 1 ? 'mais 1 objetivo' : `mais ${falta} objetivos`;
+        avisoModo.textContent = `Visualização adaptada para barras de progresso: com menos de ${MIN_OBJETIVOS_RADAR} objetivos o radar vira uma linha. Adicione ${textoFalta} para liberar o formato radar.`;
+      } else {
+        const falta = MIN_SKILLS_RADAR - itens.length;
+        const textoFalta = falta === 1 ? 'mais 1 competência' : `mais ${falta} competências`;
+        avisoModo.textContent = `Visualização adaptada para barras de progresso: com menos de ${MIN_SKILLS_RADAR} skills o radar vira uma linha. Adicione ${textoFalta} para liberar o formato radar.`;
+      }
       avisoModo.hidden = false;
     } else {
       avisoModo.hidden = true;
@@ -1668,17 +2290,21 @@ function atualizarGrafico(skills) {
     }
   }
 
-  if (semSkills || !canvas) return;
+  if (semItens || !canvas) return;
 
   const ctx = canvas.getContext('2d');
-  chartInstancia = new Chart(
-    ctx,
-    criarConfiguracaoGraficoCompetencias(skills, {
-      tema: 'claro',
-      animar: true,
-      responsivo: true
-    })
-  );
+  const config = ehObjetivos
+    ? criarConfiguracaoGraficoObjetivos(itens, {
+        tema: 'claro',
+        animar: true,
+        responsivo: true
+      })
+    : criarConfiguracaoGraficoCompetencias(itens, {
+        tema: 'claro',
+        animar: true,
+        responsivo: true
+      });
+  chartInstancia = new Chart(ctx, config);
 }
 
 // =========================================================
@@ -2053,6 +2679,7 @@ const NOMES_SLIDES = [
   'Resumo do PDI',
   'Radar de Competências',
   'Skills (Competências)',
+  'Radar de Objetivos',
   'Objetivos e Metas'
 ];
 
@@ -2251,8 +2878,14 @@ function construirSlideRadar(dados, m, canvasId = 'radar-skills-slide') {
     : 'Todas as competências cadastradas atingiram ou superaram a meta.';
 
   const ariaRadar = escaparHtml(gerarDescricaoRadar(dados.skills));
-  const subtituloRadar = usarModoBarrasCompetencias(dados.skills)
-    ? `Comparativo em barras entre nível atual e meta (o formato radar é ativado a partir de ${MIN_SKILLS_RADAR} competências).`
+  const modoBarrasSlide = usarModoBarrasCompetencias(dados.skills);
+  const tituloSlideRadar = modoBarrasSlide
+    ? 'Progresso de Competências'
+    : 'Radar de Competências';
+  const subtituloRadar = modoBarrasSlide
+    ? (modoBarrasAutomaticoCompetencias(dados.skills)
+        ? `Comparativo em barras de progresso entre nível atual e meta (o formato radar é ativado a partir de ${MIN_SKILLS_RADAR} competências).`
+        : 'Comparativo em barras de progresso entre nível atual e meta planejada (escala de 0 a 5).')
     : 'Comparação direta entre nível atual e meta planejada em escala de 0 a 5.';
 
   return `
@@ -2260,7 +2893,7 @@ function construirSlideRadar(dados, m, canvasId = 'radar-skills-slide') {
       <div class="slide-inner">
         <div class="slide-header">
           <span class="slide-eyebrow">Mapeamento Visual</span>
-          <h2 class="slide-title">Radar de Competências</h2>
+          <h2 class="slide-title">${tituloSlideRadar}</h2>
           <p class="slide-subtitle">${subtituloRadar}</p>
         </div>
 
@@ -2283,9 +2916,9 @@ function construirSlideRadar(dados, m, canvasId = 'radar-skills-slide') {
               <p class="slide-insight-sub">${maiorGapSub}</p>
             </div>
             <div class="slide-insight-card">
-              <div class="slide-insight-tag">Balanço Geral</div>
-              <p class="slide-insight-main">Média ${m.mediaAtualFormatada} → ${m.mediaMetaFormatada}</p>
-              <p class="slide-insight-sub">${m.skillsNaMeta} de ${m.totalSkills} competência(s) já na meta • Gap médio ${m.gapMedioFormatado} pt</p>
+              <div class="slide-insight-tag">Média Atual / Meta</div>
+              <p class="slide-insight-main">${m.mediaAtualFormatada} / ${m.mediaMetaFormatada}</p>
+              <p class="slide-insight-sub">Gap médio: ${m.gapMedioFormatado} pt • ${m.skillsNaMeta} de ${m.totalSkills} na meta</p>
             </div>
           </div>
         </div>
@@ -2402,6 +3035,87 @@ function construirCardObjetivoSlide(obj) {
   `;
 }
 
+function construirSlideRadarObjetivos(dados, m, canvasId = 'radar-objetivos-slide') {
+  if (!dados.objetivos.length) {
+    return `
+      <section data-slide-key="radar-objetivos">
+        <div class="slide-inner">
+          <div class="slide-header">
+            <span class="slide-eyebrow">Mapeamento de Metas</span>
+            <h2 class="slide-title">Radar de Objetivos e Metas</h2>
+            <p class="slide-subtitle">Acompanhamento visual do progresso percentual rumo aos 100%.</p>
+          </div>
+          <div class="slide-empty-state">Nenhum objetivo cadastrado para gerar o gráfico de objetivos.</div>
+        </div>
+      </section>
+    `;
+  }
+
+  const maisAvancadoTexto = m.objetivoMaisAvancado
+    ? `${escaparHtml(m.objetivoMaisAvancado.titulo)}`
+    : '—';
+  const maisAvancadoSub = m.objetivoMaisAvancado
+    ? `Progresso ${m.objetivoMaisAvancado.progresso}% • Prazo ${escaparHtml(formatarDataBr(m.objetivoMaisAvancado.prazo))}`
+    : '';
+
+  const proximoPrazoTexto = m.proximoObjetivo
+    ? `${escaparHtml(m.proximoObjetivo.titulo)}`
+    : 'Sem prazos definidos';
+  const proximoPrazoSub = m.proximoObjetivo
+    ? `Prazo ${escaparHtml(formatarDataBr(m.proximoObjetivo.prazo))} • Progresso atual ${m.proximoObjetivo.progresso}%`
+    : 'Defina datas nos seus objetivos para acompanhar os próximos marcos.';
+
+  const emAndamento = Math.max(0, m.totalObjetivos - m.objetivosConcluidos);
+  const ariaRadarObj = escaparHtml(gerarDescricaoRadarObjetivos(dados.objetivos));
+  const modoBarrasObjSlide = usarModoBarrasObjetivos(dados.objetivos);
+  const tituloSlideRadarObj = modoBarrasObjSlide
+    ? 'Progresso de Objetivos e Metas'
+    : 'Radar de Objetivos e Metas';
+  const subtituloRadarObj = modoBarrasObjSlide
+    ? (modoBarrasAutomaticoObjetivos(dados.objetivos)
+        ? `Barras de progresso de 0% a 100% (o formato radar é ativado a partir de ${MIN_OBJETIVOS_RADAR} objetivos).`
+        : 'Barras de progresso percentual atual rumo à conclusão de 100%.')
+    : 'Progresso percentual atual comparado à meta de 100% para cada objetivo.';
+
+  return `
+    <section data-slide-key="radar-objetivos">
+      <div class="slide-inner">
+        <div class="slide-header">
+          <span class="slide-eyebrow">Mapeamento de Metas</span>
+          <h2 class="slide-title">${tituloSlideRadarObj}</h2>
+          <p class="slide-subtitle">${subtituloRadarObj}</p>
+        </div>
+
+        <div class="slide-radar-layout">
+          <div class="slide-radar-box">
+            <div class="slide-radar-canvas-wrap">
+              <canvas id="${canvasId}" width="600" height="420" role="img" aria-label="${ariaRadarObj}"></canvas>
+            </div>
+          </div>
+
+          <div class="slide-radar-insights">
+            <div class="slide-insight-card">
+              <div class="slide-insight-tag tag-green">Maior Avanço</div>
+              <p class="slide-insight-main">${maisAvancadoTexto}</p>
+              <p class="slide-insight-sub">${maisAvancadoSub}</p>
+            </div>
+            <div class="slide-insight-card">
+              <div class="slide-insight-tag tag-amber">Próximo Prazo</div>
+              <p class="slide-insight-main">${proximoPrazoTexto}</p>
+              <p class="slide-insight-sub">${proximoPrazoSub}</p>
+            </div>
+            <div class="slide-insight-card">
+              <div class="slide-insight-tag">Progresso Médio</div>
+              <p class="slide-insight-main">${m.progressoMedio}%</p>
+              <p class="slide-insight-sub">Evolução dos objetivos • ${m.objetivosConcluidos} de ${m.totalObjetivos} concluído(s) • ${emAndamento} em andamento</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
 function construirSlideObjetivos(dados) {
   if (!dados.objetivos.length) {
     return `
@@ -2456,6 +3170,19 @@ function criarInstanciaRadarEscuro(canvas, skills, animar = true) {
   );
 }
 
+function criarInstanciaRadarObjetivosEscuro(canvas, objetivos, animar = true) {
+  if (typeof Chart === 'undefined' || !canvas || !objetivos.length) return null;
+  const ctx = canvas.getContext('2d');
+  return new Chart(
+    ctx,
+    criarConfiguracaoGraficoObjetivos(objetivos, {
+      tema: 'escuro',
+      animar,
+      responsivo: false
+    })
+  );
+}
+
 function renderizarRadarSlide(skills) {
   if (chartSlideInstancia) {
     chartSlideInstancia.destroy();
@@ -2463,6 +3190,15 @@ function renderizarRadarSlide(skills) {
   }
   const canvas = document.getElementById('radar-skills-slide');
   chartSlideInstancia = criarInstanciaRadarEscuro(canvas, skills, true);
+}
+
+function renderizarRadarObjetivosSlide(objetivos) {
+  if (chartSlideObjetivosInstancia) {
+    chartSlideObjetivosInstancia.destroy();
+    chartSlideObjetivosInstancia = null;
+  }
+  const canvas = document.getElementById('radar-objetivos-slide');
+  chartSlideObjetivosInstancia = criarInstanciaRadarObjetivosEscuro(canvas, objetivos, true);
 }
 
 function aguardarProximoFrame() {
@@ -2513,6 +3249,7 @@ async function baixarApresentacaoPdf() {
       construirSlideResumo(dados, metricas),
       construirSlideRadar(dados, metricas, 'radar-skills-pdf'),
       construirSlideSkills(dados),
+      construirSlideRadarObjetivos(dados, metricas, 'radar-objetivos-pdf'),
       construirSlideObjetivos(dados)
     ].join('');
 
@@ -2538,6 +3275,9 @@ async function baixarApresentacaoPdf() {
       if (secao.dataset.slideKey === 'radar' && dados.skills.length) {
         const canvasPdf = stage.querySelector('#radar-skills-pdf');
         chartPdfTemp = criarInstanciaRadarEscuro(canvasPdf, dados.skills, false);
+      } else if (secao.dataset.slideKey === 'radar-objetivos' && dados.objetivos.length) {
+        const canvasPdf = stage.querySelector('#radar-objetivos-pdf');
+        chartPdfTemp = criarInstanciaRadarObjetivosEscuro(canvasPdf, dados.objetivos, false);
       }
 
       await aguardarProximoFrame();
@@ -2603,7 +3343,10 @@ function gerarTextoSlideAtual(indiceH) {
   if (indiceH === 2) {
     return `Slide 3: ${gerarResumoSkills(dados.skills)}`;
   }
-  return `Slide 4: ${gerarResumoObjetivos(dados.objetivos)}`;
+  if (indiceH === 3) {
+    return `Slide 4: ${gerarDescricaoRadarObjetivos(dados.objetivos)}`;
+  }
+  return `Slide 5: ${gerarResumoObjetivos(dados.objetivos)}`;
 }
 
 function tratarMudancaSlide(event) {
@@ -2615,6 +3358,10 @@ function tratarMudancaSlide(event) {
   if (indiceH === 1) {
     requestAnimationFrame(() => {
       renderizarRadarSlide(obterDados().skills);
+    });
+  } else if (indiceH === 3) {
+    requestAnimationFrame(() => {
+      renderizarRadarObjetivosSlide(obterDados().objetivos);
     });
   }
 }
@@ -2675,6 +3422,7 @@ async function abrirApresentacao(indiceInicial = 0, telaCheia = false) {
     construirSlideResumo(dados, metricas),
     construirSlideRadar(dados, metricas),
     construirSlideSkills(dados),
+    construirSlideRadarObjetivos(dados, metricas),
     construirSlideObjetivos(dados)
   ].join('');
 
@@ -2718,6 +3466,7 @@ async function abrirApresentacao(indiceInicial = 0, telaCheia = false) {
     if (!apresentacaoAberta) return;
     revealInstancia.layout();
     renderizarRadarSlide(dados.skills);
+    renderizarRadarObjetivosSlide(dados.objetivos);
   });
 
   if (telaCheia) {
@@ -2739,6 +3488,10 @@ function fecharApresentacao() {
   if (chartSlideInstancia) {
     chartSlideInstancia.destroy();
     chartSlideInstancia = null;
+  }
+  if (chartSlideObjetivosInstancia) {
+    chartSlideObjetivosInstancia.destroy();
+    chartSlideObjetivosInstancia = null;
   }
 
   if (revealInstancia) {
@@ -2816,5 +3569,6 @@ function inicializarApresentacao() {
 
 inicializarApresentacao();
 inicializarControlesVoz();
+inicializarAbasGrafico();
 renderizarTudo();
 inicializarPersistencia();

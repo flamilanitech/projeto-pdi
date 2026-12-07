@@ -28,7 +28,7 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
 
    - OPÇÃO B — Com servidor local Node.js integrado (sem precisar instalar pacotes):
      1. No terminal, dentro desta pasta, execute:
-        node assets/server.js
+        node run/server.js
      2. Abra no navegador: http://localhost:3000
      3. O indicador no topo exibirá "db.json: Sincronizado (servidor)" e toda alteração salvará automaticamente no "db-json/db.json".
 
