@@ -61,3 +61,23 @@ PROJETO PDI (PLANO DE DESENVOLVIMENTO INDIVIDUAL) - V2
    - Use o botão "Baixar PDF" (dentro do menu "Apresentar" ou na barra da apresentação) para
      exportar todos os slides em formato widescreen 16:9 diretamente para um arquivo PDF.
    - Use o botão "Ouvir slide" na barra da apresentação para narrar o conteúdo do slide atual.
+
+7. EVOLUÇÃO DE DESEMPENHO (PERFORMANCE EVOLUTION) E HISTÓRICO POR DATA:
+   - Clique no botão "Evolução" na barra superior do painel principal para abrir a página
+     "pages/performance-evolution.html".
+   - Os snapshots de cada fase são armazenados na pasta "db-json/historico/" no formato:
+     db-DD-MM-AAAA-HH-MM-SS.json (ex.: db-21-10-2026-14-30-00.json).
+   - Com o servidor local ativo ("node run/server.js"):
+     * Ao editar o PDI em uma nova data, um snapshot diário é salvo automaticamente em
+       "db-json/historico/" se ainda não houver registro daquele dia.
+     * Você pode clicar em "Salvar fase agora" (ou em "Dados" > "Salvar fase (histórico)")
+       sempre que quiser registrar uma nova fase com rótulo, data/hora e observação.
+   - No modo 100% local (sem servidor):
+     * Use "Vincular pasta histórico" (Chrome/Edge) para ler e gravar direto na pasta
+       "db-json/historico/", ou use "Importar fases (.json)" para carregar vários arquivos.
+   - Na página de Evolução você acompanha:
+     * O que TEM QUE MELHORAR (quedas, estagnação com gap alto ou prazo vencido)
+     * O que AUMENTAR / EVOLUIR (itens em progresso ou próximos da meta)
+     * O que MANTER (competências na meta e objetivos concluídos)
+     * Gráficos de linha do tempo por data (geral, por skill ou por objetivo) e comparativo
+       direto entre qualquer Fase Base e Fase Comparada.

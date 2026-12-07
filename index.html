@@ -150,6 +150,19 @@
           </div>
         </div>
         <button
+          id="btn-evolucao-desempenho"
+          type="button"
+          class="btn-evolution-nav"
+          aria-label="Abrir página de Evolução de Desempenho para comparar fases"
+          title="Comparar fases de desempenho salvas por data e ver o que melhorar, aumentar ou manter"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+            <polyline points="16 7 22 7 22 13" />
+          </svg>
+          <span>Evolução</span>
+        </button>
+        <button
           id="btn-toggle-voz"
           type="button"
           class="btn-voice-topbar"
@@ -236,6 +249,21 @@
                   <polyline points="8 6 2 12 8 18" />
                 </svg>
                 <span>Visualizar JSON</span>
+              </span>
+            </button>
+
+            <button
+              id="btn-salvar-snapshot-menu"
+              type="button"
+              class="topbar-dropdown-item"
+              role="menuitem"
+            >
+              <span class="dropdown-item-content">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+                  <polyline points="16 7 22 7 22 13" />
+                </svg>
+                <span>Salvar fase (histórico)</span>
               </span>
             </button>
 

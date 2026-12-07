@@ -2056,7 +2056,87 @@ function inicializarApresentacao() {
   });
 }
 
+// =========================================================
+// EVOLUÇÃO DE DESEMPENHO -> NAVEGAÇÃO E SNAPSHOT RÁPIDO
+// =========================================================
+
+const btnEvolucaoDesempenho = document.getElementById('btn-evolucao-desempenho');
+const btnSalvarSnapshotMenu = document.getElementById('btn-salvar-snapshot-menu');
+
+function navegarParaEvolucaoDesempenho() {
+  fecharMenuApresentar(false);
+  fecharMenuDados(false);
+  pararLeituraVoz(false);
+
+  try {
+    window.name = JSON.stringify({
+      __pdiEvolutionPayload: true,
+      dados: obterDados()
+    });
+  } catch (err) {
+    // Fallback silencioso via localStorage / servidor
+  }
+
+  window.location.href = 'pages/performance-evolution.html';
+}
+
+async function salvarSnapshotRapidoPdi() {
+  fecharMenuDados(false);
+  const dados = obterDados();
+
+  if (modoPersistencia === 'servidor') {
+    try {
+      atualizarIndicadorDb('Salvando fase no histórico...', 'saving');
+      const resp = await fetch('/api/historico', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skills: dados.skills,
+          objetivos: dados.objetivos,
+          rotulo: 'Registro manual (Painel PDI)',
+          origem: 'manual'
+        })
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const { fase } = await resp.json();
+      atualizarIndicadorDb('db.json: Sincronizado (servidor)', 'connected');
+      anunciarStatus(`Fase salva em db-json/historico/${fase.arquivo}.`);
+      alert(`Fase de desempenho salva em:\ndb-json/historico/${fase.arquivo}`);
+      return;
+    } catch (err) {
+      atualizarIndicadorDb('Erro ao salvar fase', 'error');
+      alert('Não foi possível salvar a fase no servidor: ' + err.message);
+      return;
+    }
+  }
+
+  const { arquivo, conteudo } = criarPayloadArquivoSnapshot(dados, {
+    rotulo: 'Registro manual (Painel PDI)',
+    origem: 'manual'
+  });
+  const historico = obterHistoricoLocal();
+  const faseNorm = normalizarFaseSnapshot(conteudo, arquivo);
+  historico.push(faseNorm);
+  salvarHistoricoLocal(historico);
+
+  const blob = new Blob([JSON.stringify(conteudo, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = arquivo;
+  a.click();
+  URL.revokeObjectURL(url);
+
+  anunciarStatus(`Fase ${arquivo} salva no histórico local e exportada.`);
+}
+
+function inicializarEvolucaoDesempenho() {
+  btnEvolucaoDesempenho?.addEventListener('click', navegarParaEvolucaoDesempenho);
+  btnSalvarSnapshotMenu?.addEventListener('click', salvarSnapshotRapidoPdi);
+}
+
 inicializarApresentacao();
+inicializarEvolucaoDesempenho();
 inicializarControlesVoz();
 inicializarAbasGrafico();
 renderizarTudo();

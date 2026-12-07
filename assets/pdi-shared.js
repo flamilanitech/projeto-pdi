@@ -4,6 +4,7 @@
 // =========================================================
 
 const STORAGE_KEY = 'pdi_local_v1';
+const HISTORY_STORAGE_KEY = 'pdi_historico_fases_v1';
 const VOICE_RATE_KEY = 'pdi_voz_velocidade_v1';
 const CHART_TYPE_KEY = 'pdi_grafico_tipo_v1';
 
@@ -72,6 +73,169 @@ function formatarDataPorExtenso(dataIso) {
 
 function formatarNumeroPtBr(valor) {
   return Number(valor).toFixed(1).replace('.', ',');
+}
+
+function pad2Numero(n) {
+  return String(n).padStart(2, '0');
+}
+
+function construirInfoDataSnapshot(dataIso, horaTexto) {
+  const agora = new Date();
+  let ano = agora.getFullYear();
+  let mes = agora.getMonth() + 1;
+  let dia = agora.getDate();
+  let hora = agora.getHours();
+  let minuto = agora.getMinutes();
+  let segundo = agora.getSeconds();
+
+  if (typeof dataIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dataIso.trim())) {
+    const [a, m, d] = dataIso.trim().split('-').map(Number);
+    const teste = new Date(a, m - 1, d);
+    if (!Number.isNaN(teste.getTime()) && teste.getFullYear() === a && teste.getMonth() === m - 1 && teste.getDate() === d) {
+      ano = a;
+      mes = m;
+      dia = d;
+    }
+  }
+
+  if (typeof horaTexto === 'string') {
+    const matchHora = horaTexto.trim().match(/^(\d{1,2})[:hH-](\d{2})(?:[:mM-](\d{2}))?/);
+    if (matchHora) {
+      const h = Number(matchHora[1]);
+      const min = Number(matchHora[2]);
+      const seg = matchHora[3] !== undefined ? Number(matchHora[3]) : 0;
+      if (h >= 0 && h <= 23 && min >= 0 && min <= 59 && seg >= 0 && seg <= 59) {
+        hora = h;
+        minuto = min;
+        segundo = seg;
+      }
+    }
+  }
+
+  const dataObj = new Date(ano, mes - 1, dia, hora, minuto, segundo);
+  const dStr = pad2Numero(dia);
+  const mStr = pad2Numero(mes);
+  const hStr = pad2Numero(hora);
+  const minStr = pad2Numero(minuto);
+  const sStr = pad2Numero(segundo);
+
+  return {
+    dataObj,
+    timestamp: dataObj.getTime(),
+    dataIso: `${ano}-${mStr}-${dStr}`,
+    dataBr: `${dStr}/${mStr}/${ano}`,
+    horaBr: `${hStr}:${minStr}:${sStr}`,
+    arquivo: `db-${dStr}-${mStr}-${ano}-${hStr}-${minStr}-${sStr}.json`
+  };
+}
+
+function extrairInfoSnapshotPorNome(nomeArquivo, meta, fallbackTimestamp) {
+  const match = String(nomeArquivo || '').match(
+    /^db-(\d{2})-(\d{2})-(\d{4})(?:[-_](\d{2})[hH:-](\d{2})(?:[mM:-](\d{2}))?)?/
+  );
+  if (match) {
+    const dia = Number(match[1]);
+    const mes = Number(match[2]);
+    const ano = Number(match[3]);
+    const hora = match[4] !== undefined ? Number(match[4]) : 0;
+    const minuto = match[5] !== undefined ? Number(match[5]) : 0;
+    const segundo = match[6] !== undefined ? Number(match[6]) : 0;
+    const dataObj = new Date(ano, mes - 1, dia, hora, minuto, segundo);
+    if (!Number.isNaN(dataObj.getTime())) {
+      return {
+        dataIso: `${ano}-${pad2Numero(mes)}-${pad2Numero(dia)}`,
+        dataBr: `${pad2Numero(dia)}/${pad2Numero(mes)}/${ano}`,
+        horaBr: `${pad2Numero(hora)}:${pad2Numero(minuto)}:${pad2Numero(segundo)}`,
+        timestamp: dataObj.getTime()
+      };
+    }
+  }
+
+  if (meta && meta.registradoEm) {
+    const parsed = new Date(meta.registradoEm);
+    if (!Number.isNaN(parsed.getTime())) {
+      return {
+        dataIso: `${parsed.getFullYear()}-${pad2Numero(parsed.getMonth() + 1)}-${pad2Numero(parsed.getDate())}`,
+        dataBr: `${pad2Numero(parsed.getDate())}/${pad2Numero(parsed.getMonth() + 1)}/${parsed.getFullYear()}`,
+        horaBr: `${pad2Numero(parsed.getHours())}:${pad2Numero(parsed.getMinutes())}:${pad2Numero(parsed.getSeconds())}`,
+        timestamp: parsed.getTime()
+      };
+    }
+  }
+
+  const ref = new Date(Number.isFinite(fallbackTimestamp) ? fallbackTimestamp : Date.now());
+  return {
+    dataIso: `${ref.getFullYear()}-${pad2Numero(ref.getMonth() + 1)}-${pad2Numero(ref.getDate())}`,
+    dataBr: `${pad2Numero(ref.getDate())}/${pad2Numero(ref.getMonth() + 1)}/${ref.getFullYear()}`,
+    horaBr: `${pad2Numero(ref.getHours())}:${pad2Numero(ref.getMinutes())}:${pad2Numero(ref.getSeconds())}`,
+    timestamp: ref.getTime()
+  };
+}
+
+function criarPayloadArquivoSnapshot(dados, opcoes = {}) {
+  const info = construirInfoDataSnapshot(opcoes.dataIso, opcoes.hora);
+  const nomeArquivo = opcoes.arquivo || info.arquivo;
+  return {
+    arquivo: nomeArquivo,
+    info,
+    conteudo: {
+      meta: {
+        arquivo: nomeArquivo,
+        registradoEm: info.dataObj.toISOString(),
+        data: info.dataBr,
+        hora: info.horaBr,
+        rotulo: typeof opcoes.rotulo === 'string' ? opcoes.rotulo.trim().slice(0, 120) : '',
+        observacao: typeof opcoes.observacao === 'string' ? opcoes.observacao.trim().slice(0, 500) : '',
+        origem: typeof opcoes.origem === 'string' ? opcoes.origem : 'manual'
+      },
+      skills: JSON.parse(JSON.stringify(Array.isArray(dados.skills) ? dados.skills : [])),
+      objetivos: JSON.parse(JSON.stringify(Array.isArray(dados.objetivos) ? dados.objetivos : []))
+    }
+  };
+}
+
+function normalizarFaseSnapshot(bruto, nomeArquivoFallback, fallbackTimestamp) {
+  if (!bruto || !dadosValidos(bruto)) return null;
+  const meta = bruto.meta && typeof bruto.meta === 'object' ? bruto.meta : {};
+  const arquivo = String(bruto.arquivo || meta.arquivo || nomeArquivoFallback || construirInfoDataSnapshot().arquivo);
+  const infoData = extrairInfoSnapshotPorNome(arquivo, meta, fallbackTimestamp);
+  return {
+    arquivo,
+    dataIso: bruto.dataIso || infoData.dataIso,
+    dataBr: bruto.dataBr || infoData.dataBr,
+    horaBr: bruto.horaBr || infoData.horaBr,
+    timestamp: Number.isFinite(bruto.timestamp) ? bruto.timestamp : infoData.timestamp,
+    rotulo: typeof bruto.rotulo === 'string' ? bruto.rotulo : (typeof meta.rotulo === 'string' ? meta.rotulo : ''),
+    observacao: typeof bruto.observacao === 'string' ? bruto.observacao : (typeof meta.observacao === 'string' ? meta.observacao : ''),
+    origem: typeof bruto.origem === 'string' ? bruto.origem : (typeof meta.origem === 'string' ? meta.origem : 'local'),
+    skills: Array.isArray(bruto.skills) ? bruto.skills : [],
+    objetivos: Array.isArray(bruto.objetivos) ? bruto.objetivos : []
+  };
+}
+
+function obterHistoricoLocal() {
+  try {
+    const salvo = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!salvo) return [];
+    const lista = JSON.parse(salvo);
+    if (!Array.isArray(lista)) return [];
+    return lista
+      .map((item) => normalizarFaseSnapshot(item))
+      .filter(Boolean)
+      .sort((a, b) => (a.timestamp - b.timestamp) || a.arquivo.localeCompare(b.arquivo));
+  } catch (err) {
+    return [];
+  }
+}
+
+function salvarHistoricoLocal(fases) {
+  try {
+    const ordenadas = [...(Array.isArray(fases) ? fases : [])]
+      .sort((a, b) => (a.timestamp - b.timestamp) || a.arquivo.localeCompare(b.arquivo));
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(ordenadas));
+  } catch (err) {
+    // Ignora falha de armazenamento local
+  }
 }
 
 function dividirEmPaginas(lista, tamanho) {

@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Evolução de Desempenho - Meu PDI</title>
+    <link rel="stylesheet" href="../assets/style.css?v=2" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  </head>
+  <body>
+    <a href="#conteudo-evolucao" class="skip-link"
+      >Pular para o conteúdo principal</a
+    >
+
+    <div
+      id="status-acessibilidade"
+      class="sr-only"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <h1>Evolução de Desempenho</h1>
+        <span
+          id="status-historico-sync"
+          class="db-sync-badge"
+          aria-live="polite"
+          title="Indica onde os arquivos de fases (db-DD-MM-AAAA-hora.json) estão sendo lidos e gravados"
+        >
+          Histórico local
+        </span>
+      </div>
+
+      <nav
+        class="backup-actions"
+        aria-label="Ações da página de evolução de desempenho"
+      >
+        <button
+          id="btn-salvar-fase"
+          type="button"
+          class="btn-save-phase"
+          aria-label="Salvar fase atual como arquivo db-DD-MM-AAAA-hora.json"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+            <polyline points="17 21 17 13 7 13 7 21" />
+            <polyline points="7 3 7 8 15 8" />
+          </svg>
+          <span>Salvar fase agora</span>
+        </button>
+
+        <button
+          id="btn-vincular-pasta"
+          type="button"
+          class="btn-sync"
+          title="Vincular a pasta db-json/historico para ler e salvar arquivos diretamente do computador"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <span id="label-vincular-pasta">Vincular pasta histórico</span>
+        </button>
+
+        <button
+          id="btn-importar-fases"
+          type="button"
+          class="btn-data-menu"
+          title="Importar um ou mais arquivos db-DD-MM-AAAA-hora.json para comparação"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" x2="12" y1="3" y2="15" />
+          </svg>
+          <span>Importar fases (.json)</span>
+        </button>
+        <input
+          type="file"
+          id="input-importar-fases"
+          accept=".json,application/json"
+          multiple
+          hidden
+          aria-hidden="true"
+          tabindex="-1"
+        />
+
+        <button
+          id="btn-ouvir-evolucao"
+          type="button"
+          class="btn-voice-topbar"
+          aria-label="Ouvir resumo da evolução de desempenho por voz"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span id="label-ouvir-evolucao">Ouvir resumo</span>
+        </button>
+
+        <a
+          href="../index.html"
+          class="btn-back-pdi"
+          title="Voltar ao painel principal do PDI"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M19 12H5" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          <span>Voltar ao PDI</span>
+        </a>
+      </nav>
+    </header>
+
+    <main id="conteudo-evolucao" class="evo-container" tabindex="-1">
+      <!-- Seletor de Fases -->
+      <section class="card evo-full-span" aria-labelledby="titulo-comparador">
+        <div class="card-header">
+          <div>
+            <h2 id="titulo-comparador">Comparar Fases de Desempenho</h2>
+            <p class="evo-subtitle">
+              Compare snapshots salvos em
+              <code>db-json/historico/db-DD-MM-AAAA-HH-MM-SS.json</code> com o
+              estado atual do seu PDI para decidir o que <strong>melhorar</strong>,
+              <strong>aumentar</strong> ou <strong>manter</strong>.
+            </p>
+          </div>
+          <div class="evo-quick-presets">
+            <button
+              id="btn-preset-anterior-atual"
+              type="button"
+              class="evo-preset-btn"
+            >
+              Última fase vs. Atual
+            </button>
+            <button
+              id="btn-preset-primeira-atual"
+              type="button"
+              class="evo-preset-btn"
+            >
+              Primeira fase vs. Atual
+            </button>
+          </div>
+        </div>
+
+        <div class="evo-selector-grid">
+          <div class="evo-select-field">
+            <label for="select-fase-base">Fase Base (Antes)</label>
+            <select id="select-fase-base" class="evo-select"></select>
+            <small id="meta-fase-base" class="evo-select-meta"></small>
+          </div>
+
+          <div class="evo-swap-wrap">
+            <button
+              id="btn-inverter-fases"
+              type="button"
+              class="evo-swap-btn"
+              title="Inverter fase base e fase comparada"
+              aria-label="Inverter fase base e fase comparada"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <polyline points="17 1 21 5 17 9" />
+                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                <polyline points="7 23 3 19 7 15" />
+                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="evo-select-field">
+            <label for="select-fase-comparada">Fase Comparada (Depois)</label>
+            <select id="select-fase-comparada" class="evo-select"></select>
+            <small id="meta-fase-comparada" class="evo-select-meta"></small>
+          </div>
+        </div>
+
+        <div id="aviso-poucas-fases" class="evo-notice" hidden></div>
+      </section>
+
+      <!-- KPIs Comparativos -->
+      <section
+        class="evo-kpi-grid evo-full-span"
+        aria-label="Indicadores comparativos entre as fases selecionadas"
+      >
+        <article class="card evo-kpi-card">
+          <span class="evo-kpi-label">Média de Competências</span>
+          <div class="evo-kpi-main">
+            <strong id="kpi-media-skills" class="evo-kpi-value">0,0 / 5</strong>
+            <span id="kpi-media-skills-delta" class="evo-delta-pill is-neutral"
+              >= 0,0</span
+            >
+          </div>
+          <p id="kpi-media-skills-detalhe" class="evo-kpi-sub">
+            Base: 0,0 · 0 de 0 na meta
+          </p>
+        </article>
+
+        <article class="card evo-kpi-card">
+          <span class="evo-kpi-label">Progresso Médio de Objetivos</span>
+          <div class="evo-kpi-main">
+            <strong id="kpi-progresso-obj" class="evo-kpi-value">0%</strong>
+            <span id="kpi-progresso-obj-delta" class="evo-delta-pill is-neutral"
+              >= 0%</span
+            >
+          </div>
+          <p id="kpi-progresso-obj-detalhe" class="evo-kpi-sub">
+            Base: 0% · 0 de 0 concluídos
+          </p>
+        </article>
+
+        <article class="card evo-kpi-card">
+          <span class="evo-kpi-label">Plano de Ação da Fase</span>
+          <div class="evo-kpi-action-pills">
+            <span class="evo-action-chip is-improve">
+              <strong id="kpi-melhorar-count">0</strong> Melhorar
+            </span>
+            <span class="evo-action-chip is-increase">
+              <strong id="kpi-aumentar-count">0</strong> Aumentar
+            </span>
+            <span class="evo-action-chip is-maintain">
+              <strong id="kpi-manter-count">0</strong> Manter
+            </span>
+          </div>
+          <p id="kpi-plano-detalhe" class="evo-kpi-sub">
+            Classificação automática por variação e meta
+          </p>
+        </article>
+
+        <article class="card evo-kpi-card">
+          <span class="evo-kpi-label">Fases na Pasta Histórico</span>
+          <div class="evo-kpi-main">
+            <strong id="kpi-total-fases" class="evo-kpi-value">0</strong>
+            <span class="evo-delta-pill is-info">db-*.json</span>
+          </div>
+          <p id="kpi-periodo-fases" class="evo-kpi-sub">
+            Salve fases em datas diferentes para histórico completo
+          </p>
+        </article>
+      </section>
+
+      <!-- Quadro de Decisão: Melhorar | Aumentar | Manter -->
+      <section
+        class="evo-full-span evo-decision-grid"
+        aria-label="Classificação do que melhorar, aumentar e manter"
+      >
+        <article class="card evo-decision-col is-improve">
+          <div class="evo-decision-header">
+            <div class="evo-decision-title-wrap">
+              <span class="evo-decision-dot is-improve" aria-hidden="true"></span>
+              <div>
+                <h3>Tem que melhorar</h3>
+                <p>Quedas, estagnação com gap alto ou prazo crítico</p>
+              </div>
+            </div>
+            <span id="count-acao-melhorar" class="evo-decision-count">0</span>
+          </div>
+          <ul id="lista-acao-melhorar" class="evo-decision-list"></ul>
+        </article>
+
+        <article class="card evo-decision-col is-increase">
+          <div class="evo-decision-header">
+            <div class="evo-decision-title-wrap">
+              <span class="evo-decision-dot is-increase" aria-hidden="true"></span>
+              <div>
+                <h3>Aumentar / Evoluir</h3>
+                <p>Em progresso ou perto da meta — continue subindo</p>
+              </div>
+            </div>
+            <span id="count-acao-aumentar" class="evo-decision-count">0</span>
+          </div>
+          <ul id="lista-acao-aumentar" class="evo-decision-list"></ul>
+        </article>
+
+        <article class="card evo-decision-col is-maintain">
+          <div class="evo-decision-header">
+            <div class="evo-decision-title-wrap">
+              <span class="evo-decision-dot is-maintain" aria-hidden="true"></span>
+              <div>
+                <h3>Manter (Consolidado)</h3>
+                <p>Meta atingida ou objetivo concluído — sustente o nível</p>
+              </div>
+            </div>
+            <span id="count-acao-manter" class="evo-decision-count">0</span>
+          </div>
+          <ul id="lista-acao-manter" class="evo-decision-list"></ul>
+        </article>
+      </section>
+
+      <!-- Gráficos: Linha do Tempo + Comparativo de Fases -->
+      <section class="card evo-chart-card" aria-labelledby="titulo-timeline">
+        <div class="card-header chart-card-header">
+          <h2 id="titulo-timeline">Linha do Tempo por Data</h2>
+          <div class="card-header-actions chart-header-actions">
+            <div
+              class="chart-tabs"
+              role="tablist"
+              aria-label="Modo da linha do tempo"
+            >
+              <button
+                type="button"
+                class="chart-tab is-active"
+                role="tab"
+                aria-selected="true"
+                data-timeline-tab="geral"
+              >
+                Visão Geral
+              </button>
+              <button
+                type="button"
+                class="chart-tab"
+                role="tab"
+                aria-selected="false"
+                data-timeline-tab="skill"
+              >
+                Por Skill
+              </button>
+              <button
+                type="button"
+                class="chart-tab"
+                role="tab"
+                aria-selected="false"
+                data-timeline-tab="objetivo"
+              >
+                Por Objetivo
+              </button>
+            </div>
+            <select
+              id="select-item-timeline"
+              class="evo-select evo-select-compact"
+              aria-label="Selecionar item para visualizar na linha do tempo"
+              hidden
+            ></select>
+          </div>
+        </div>
+        <div id="timeline-empty" class="chart-empty-state" hidden>
+          Registre fases ao longo do tempo para visualizar a curva de evolução.
+        </div>
+        <div id="timeline-canvas-wrap" class="evo-canvas-wrapper">
+          <canvas
+            id="chart-timeline"
+            role="img"
+            aria-label="Gráfico de linha do tempo da evolução de desempenho por data"
+          ></canvas>
+        </div>
+      </section>
+
+      <section class="card evo-chart-card" aria-labelledby="titulo-comparativo">
+        <div class="card-header chart-card-header">
+          <h2 id="titulo-comparativo">Comparativo: Fase Base vs. Comparada</h2>
+          <div class="card-header-actions chart-header-actions">
+            <div
+              class="chart-tabs"
+              role="tablist"
+              aria-label="Alternar categoria no gráfico comparativo"
+            >
+              <button
+                type="button"
+                class="chart-tab is-active"
+                role="tab"
+                aria-selected="true"
+                data-compare-tab="skills"
+              >
+                Competências
+              </button>
+              <button
+                type="button"
+                class="chart-tab"
+                role="tab"
+                aria-selected="false"
+                data-compare-tab="objetivos"
+              >
+                Objetivos
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="comparativo-empty" class="chart-empty-state" hidden>
+          Nenhum item disponível para comparar entre as fases selecionadas.
+        </div>
+        <div id="comparativo-canvas-wrap" class="evo-canvas-wrapper">
+          <canvas
+            id="chart-comparativo"
+            role="img"
+            aria-label="Gráfico comparativo entre a fase base e a fase comparada"
+          ></canvas>
+        </div>
+      </section>
+
+      <!-- Detalhamento Comparativo Item a Item -->
+      <section class="card evo-full-span" aria-labelledby="titulo-detalhamento">
+        <div class="card-header evo-detail-header">
+          <div>
+            <h2 id="titulo-detalhamento">Detalhamento por Competência e Objetivo</h2>
+            <p class="evo-subtitle">
+              Veja exatamente quanto cada item subiu, manteve ou caiu e a
+              recomendação prática para a próxima fase.
+            </p>
+          </div>
+          <div class="evo-filters">
+            <div class="evo-filter-pills" role="group" aria-label="Filtrar por ação recomendada">
+              <button type="button" class="evo-filter-btn is-active" data-filter-action="todos">
+                Todos
+              </button>
+              <button type="button" class="evo-filter-btn" data-filter-action="melhorar">
+                Melhorar
+              </button>
+              <button type="button" class="evo-filter-btn" data-filter-action="aumentar">
+                Aumentar
+              </button>
+              <button type="button" class="evo-filter-btn" data-filter-action="manter">
+                Manter
+              </button>
+            </div>
+            <select
+              id="filtro-variacao"
+              class="evo-select evo-select-compact"
+              aria-label="Filtrar por tendência de variação"
+            >
+              <option value="todas">Todas as variações</option>
+              <option value="evoluiu">Evoluiu (+)</option>
+              <option value="estavel">Manteve (=)</option>
+              <option value="regrediu">Regrediu (-)</option>
+              <option value="nova">Novo na fase</option>
+              <option value="removida">Removido</option>
+            </select>
+            <input
+              type="search"
+              id="busca-itens-evolucao"
+              class="evo-search-input"
+              placeholder="Buscar skill ou objetivo..."
+              aria-label="Buscar skill ou objetivo"
+            />
+          </div>
+        </div>
+
+        <div class="evo-detail-sections">
+          <div>
+            <h3 class="evo-subtable-title">Competências (Skills)</h3>
+            <div id="lista-comparacao-skills" class="evo-compare-list"></div>
+          </div>
+
+          <div>
+            <h3 class="evo-subtable-title">Objetivos e Metas</h3>
+            <div id="lista-comparacao-objetivos" class="evo-compare-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Lista de Arquivos / Fases na Pasta Histórico -->
+      <section class="card evo-full-span" aria-labelledby="titulo-arquivos">
+        <div class="card-header">
+          <div>
+            <h2 id="titulo-arquivos">Fases Salvas (<code>db-json/historico/</code>)</h2>
+            <p class="evo-subtitle">
+              Cada fase é armazenada no formato
+              <code>db-DD-MM-AAAA-HH-MM-SS.json</code>. Ao editar o PDI em uma
+              nova data com o servidor ligado, um registro diário também é criado
+              automaticamente.
+            </p>
+          </div>
+          <button
+            id="btn-salvar-fase-secundario"
+            type="button"
+            class="btn-add-item"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span>Nova fase</span>
+          </button>
+        </div>
+
+        <div id="lista-fases-arquivos" class="evo-files-list"></div>
+      </section>
+    </main>
+
+    <!-- Modal: Salvar Nova Fase (Snapshot) -->
+    <div id="modal-salvar-fase" class="modal-backdrop" hidden>
+      <div
+        class="modal-content modal-editor"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-salvar-fase-titulo"
+        aria-describedby="modal-salvar-fase-desc"
+      >
+        <div class="modal-header">
+          <div class="modal-editor-title-wrap">
+            <span class="modal-editor-icon is-skill" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+            </span>
+            <div>
+              <h2 id="modal-salvar-fase-titulo">Salvar Fase de Desempenho</h2>
+              <p id="modal-salvar-fase-desc" class="modal-subtitle">
+                Gera um arquivo JSON com os dados atuais do PDI para comparação futura.
+              </p>
+            </div>
+          </div>
+          <button
+            id="btn-fechar-modal-salvar-fase"
+            type="button"
+            class="btn-modal-close"
+            aria-label="Fechar janela de salvar fase"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="form-salvar-fase" class="modal-form">
+          <div class="modal-field">
+            <label for="fase-rotulo">Nome / rótulo da fase (opcional)</label>
+            <input
+              type="text"
+              id="fase-rotulo"
+              maxlength="120"
+              placeholder="Ex: Revisão Trimestral Q1, Feedback 1:1, Pós-curso..."
+            />
+          </div>
+
+          <div class="modal-form-row">
+            <div class="modal-field">
+              <label for="fase-data">Data da fase</label>
+              <input type="date" id="fase-data" required />
+            </div>
+            <div class="modal-field">
+              <label for="fase-hora">Hora da fase</label>
+              <input type="time" id="fase-hora" step="1" required />
+            </div>
+          </div>
+
+          <div class="modal-field">
+            <label for="fase-observacao">Observações / contexto (opcional)</label>
+            <textarea
+              id="fase-observacao"
+              rows="3"
+              maxlength="500"
+              class="evo-textarea"
+              placeholder="Ex: Concluí módulo de testes automatizados e alinhei novas metas com a liderança."
+            ></textarea>
+          </div>
+
+          <div class="modal-preview-box">
+            <div class="modal-preview-header">
+              <span>Arquivo que será gerado:</span>
+              <code id="preview-nome-arquivo" class="evo-filename-preview"
+                >db-06-12-2026-00-00-00.json</code
+              >
+            </div>
+            <small id="preview-destino-arquivo" class="field-scale-note">
+              Será salvo automaticamente em db-json/historico/
+            </small>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              id="btn-cancelar-salvar-fase"
+              type="button"
+              class="btn-cancel"
+            >
+              Cancelar
+            </button>
+            <button type="submit" class="btn-save-modal">
+              Salvar fase (.json)
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Visualizar JSON da Fase -->
+    <div id="modal-json-fase" class="modal-backdrop" hidden>
+      <div
+        class="modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-json-fase-titulo"
+      >
+        <div class="modal-header">
+          <h2 id="modal-json-fase-titulo">Conteúdo da Fase</h2>
+          <div class="modal-header-actions">
+            <button
+              id="btn-copiar-json-fase"
+              type="button"
+              class="btn-secondary"
+            >
+              Copiar JSON
+            </button>
+            <button
+              id="btn-fechar-modal-json-fase"
+              type="button"
+              class="btn-danger"
+            >
+              Fechar
+            </button>
+          </div>
+        </div>
+        <pre
+          id="json-fase-code"
+          class="json-code"
+          tabindex="0"
+          aria-label="Conteúdo JSON do arquivo de fase"
+        ></pre>
+      </div>
+    </div>
+
+    <!-- Modal: Confirmação de Exclusão -->
+    <div id="modal-confirmacao-fase" class="modal-backdrop" hidden>
+      <div
+        class="modal-content modal-confirm"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="modal-confirm-fase-titulo"
+        aria-describedby="modal-confirm-fase-msg"
+      >
+        <div class="modal-confirm-header">
+          <h2 id="modal-confirm-fase-titulo">Excluir fase</h2>
+        </div>
+        <p id="modal-confirm-fase-msg" class="modal-confirm-message"></p>
+        <div class="modal-confirm-actions">
+          <button
+            id="btn-cancelar-confirm-fase"
+            type="button"
+            class="btn-cancel"
+          >
+            Cancelar
+          </button>
+          <button
+            id="btn-confirmar-exclusao-fase"
+            type="button"
+            class="btn-danger"
+          >
+            Sim, excluir
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="../assets/db.js"></script>
+    <script src="../assets/pdi-shared.js"></script>
+    <script src="../assets/performance-evolution.js"></script>
+  </body>
+</html>
